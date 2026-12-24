@@ -1,0 +1,53 @@
+<!doctype html><html><body style="margin:0;background:#06142a">
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const mode=new URLSearchParams(location.search).get('m');
+const c=document.getElementById('c'),x=c.getContext('2d');
+let seed=mode==='a'?7:13; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+// background
+let g=x.createLinearGradient(0,0,1920,1080); g.addColorStop(0,'#050e1f'); g.addColorStop(.5,'#0b1f3a'); g.addColorStop(1,'#12335f');
+x.fillStyle=g; x.fillRect(0,0,1920,1080);
+// soft light bloom top-right
+let r=x.createRadialGradient(1500,150,0,1500,150,900); r.addColorStop(0,'rgba(120,170,230,.35)'); r.addColorStop(1,'rgba(120,170,230,0)'); x.fillStyle=r; x.fillRect(0,0,1920,1080);
+function steelGrad(x0,y0,x1,y1,l){const gr=x.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,`hsl(212,14%,${28*l}%)`);gr.addColorStop(.35,`hsl(212,16%,${70*l}%)`);gr.addColorStop(.55,`hsl(212,12%,${46*l}%)`);gr.addColorStop(1,`hsl(214,22%,${22*l}%)`);return gr}
+function ibeam(cx,cy,w,h,t,l){ // I-section end profile
+  const fw=w, ft=t, tw=t*.8; x.save(); x.translate(cx,cy);
+  const path=new Path2D(); path.rect(-fw/2,-h/2,fw,ft); path.rect(-tw/2,-h/2+ft,tw,h-2*ft); path.rect(-fw/2,h/2-ft,fw,ft);
+  x.fillStyle=steelGrad(-fw/2,-h/2,fw/2,h/2,l); x.fill(path);
+  x.strokeStyle='rgba(255,255,255,.28)'; x.lineWidth=2; x.stroke(path);
+  // inner shading under flanges
+  x.fillStyle='rgba(0,0,0,.28)'; x.fillRect(-fw/2,-h/2+ft,fw/2-tw/2,6); x.fillRect(tw/2,-h/2+ft,fw/2-tw/2,6);
+  x.fillStyle='rgba(255,255,255,.18)'; x.fillRect(-fw/2,-h/2,fw,3);
+  x.restore();
+}
+function pipe(cx,cy,R,wall,l){
+  x.save(); x.translate(cx,cy);
+  let o=x.createLinearGradient(-R,-R,R,R); o.addColorStop(0,`hsl(212,14%,${78*l}%)`); o.addColorStop(.5,`hsl(212,12%,${40*l}%)`); o.addColorStop(1,`hsl(214,20%,${18*l}%)`);
+  x.beginPath(); x.arc(0,0,R,0,Math.PI*2); x.fillStyle=o; x.fill();
+  x.strokeStyle='rgba(255,255,255,.35)'; x.lineWidth=2; x.stroke();
+  let inner=x.createRadialGradient(-R*.25,-R*.25,R*.1,0,0,R-wall); inner.addColorStop(0,'#16345e'); inner.addColorStop(.7,'#071428'); inner.addColorStop(1,'#020812');
+  x.beginPath(); x.arc(0,0,R-wall,0,Math.PI*2); x.fillStyle=inner; x.fill();
+  x.strokeStyle='rgba(0,0,0,.5)'; x.lineWidth=3; x.stroke();
+  x.restore();
+}
+if(mode==='a'){ // structural sections rack
+  const rows=5, cols=8; 
+  for(let rI=0;rI<rows;rI++)for(let cI=0;cI<cols;cI++){
+    const w=200, h=176, gx=250, gy=206; const cx=520+cI*gx+(rI%2)*60+rnd()*8, cy=140+rI*gy+rnd()*8;
+    const depth=(cI/cols)*.5+.55; ibeam(cx,cy,w,h,38,depth*(.8+rnd()*.25));
+  }
+} else { // pipe bundle end-on
+  const R=100; for(let rI=-1;rI<9;rI++)for(let cI=-1;cI<12;cI++){
+    const cx=260+cI*(R*2)+(rI%2?R:0), cy=70+rI*(R*1.732);
+    const d=Math.min(1,Math.max(.35,(cx-300)/1500+.35)); pipe(cx,cy,R-1,20,d*(.85+rnd()*.2));
+  }
+}
+// subtle blueprint dimension lines
+x.strokeStyle='rgba(170,183,197,.18)'; x.lineWidth=1.5; x.fillStyle='rgba(170,183,197,.18)';
+for(const [y0] of [[1000],[60]]){ x.beginPath(); x.moveTo(120,y0); x.lineTo(1800,y0); x.stroke(); for(let i=0;i<=28;i++){x.beginPath();x.moveTo(120+i*60,y0-(i%5?6:14));x.lineTo(120+i*60,y0+(i%5?6:14));x.stroke();} }
+// left-side darkening for text + vignette + grain
+let lg=x.createLinearGradient(0,0,1100,0); lg.addColorStop(0,'rgba(3,10,24,.85)'); lg.addColorStop(1,'rgba(3,10,24,0)'); x.fillStyle=lg; x.fillRect(0,0,1920,1080);
+let v=x.createRadialGradient(1100,520,300,1100,520,1300); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,.55)'); x.fillStyle=v; x.fillRect(0,0,1920,1080);
+const id=x.getImageData(0,0,1920,1080); for(let i=0;i<id.data.length;i+=4){const n=(rnd()-.5)*10; id.data[i]+=n; id.data[i+1]+=n; id.data[i+2]+=n;} x.putImageData(id,0,0);
+document.title='done';
+</script></body></html>

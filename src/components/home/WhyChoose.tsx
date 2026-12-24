@@ -1,75 +1,83 @@
-import { ShieldCheck, Truck, Tags, Headphones, Boxes, Award } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 import { claims, resolveClaim, type TextClaim } from "@/lib/company-claims";
+import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/Reveal";
 
-type Feature = { icon: typeof ShieldCheck; title: string; text: string };
+type Feature = { title: string; text: string };
 
 /** Claim-backed features switch to neutral wording (or disappear) until confirmed. */
-function claimFeature(
-  icon: Feature["icon"],
-  claim: TextClaim<{ title: string; text: string }>,
-): Feature[] {
+function claimFeature(claim: TextClaim<{ title: string; text: string }>): Feature[] {
   const wording = resolveClaim(claim);
-  return wording ? [{ icon, title: wording.title, text: wording.text }] : [];
+  return wording ? [{ title: wording.title, text: wording.text }] : [];
 }
 
 const features: Feature[] = [
-  ...claimFeature(ShieldCheck, claims.quality),
-  ...claimFeature(Tags, claims.pricing),
-  ...claimFeature(Truck, claims.delivery),
+  ...claimFeature(claims.quality),
+  ...claimFeature(claims.pricing),
+  ...claimFeature(claims.delivery),
   {
-    icon: Boxes,
     title: "Wide Product Range",
     text: "Pipes, beams, sheets, rods and consumables, all in one place.",
   },
   {
-    icon: Headphones,
     title: "Product Guidance",
     text: "Our team helps you choose the right material for every application.",
   },
-  ...claimFeature(Award, claims.trackRecord),
+  ...claimFeature(claims.trackRecord),
 ];
 
 export function WhyChoose() {
   return (
-    <section id="why" className="izems-public bg-white py-20 sm:py-28">
+    <section
+      id="why"
+      aria-labelledby="why-heading"
+      className="izems-public border-t border-border bg-surface py-20 sm:py-28"
+    >
       <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
         <Reveal className="lg:col-span-5">
           <div className="lg:sticky lg:top-28">
-            <h2 className="text-balance font-display text-3xl font-extrabold leading-tight text-ink sm:text-4xl lg:text-5xl">
+            <p className="text-xs font-medium tracking-wide text-brand-steel sm:text-[13px]">
+              Why IZEMS
+            </p>
+            <h2
+              id="why-heading"
+              className="mt-3 text-balance font-display text-[clamp(1.9rem,3.4vw,3rem)] font-extrabold leading-[1.08] tracking-[-0.025em] text-ink"
+            >
               Why contractors and fabricators choose IZEMS.
             </h2>
-            <p className="mt-5 max-w-md text-base leading-relaxed text-ink/75 sm:text-lg">
+            <p className="mt-5 max-w-[42ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
               Tell us what your project needs and we help you find the right materials and keep it
               moving forward.
             </p>
-            <Link
-              to="/products"
-              className="mt-8 inline-flex h-12 items-center rounded-md border border-ink/30 px-7 text-base font-semibold text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel focus-visible:ring-offset-2"
-            >
-              Browse the catalogue
-            </Link>
+            <Button asChild variant="outline" size="lg" className="mt-8 h-12 px-7">
+              <Link to="/products">
+                Browse the catalogue
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            </Button>
           </div>
         </Reveal>
 
-        <ul className="lg:col-span-7">
+        <ol className="border-t border-border lg:col-span-7">
           {features.map((feature, i) => (
-            <Reveal as="li" key={feature.title} delay={(i % 3) * 60}>
-              <div className="grid grid-cols-[auto_1fr] items-start gap-5 border-t border-alloy/50 py-7 last:border-b sm:gap-7 sm:py-8">
-                <feature.icon className="mt-1 size-7 text-steel" strokeWidth={1.6} aria-hidden />
+            <Reveal as="li" key={feature.title} delay={(i % 3) * 50}>
+              <div className="grid grid-cols-[2.5rem_1fr] items-baseline gap-4 border-b border-border py-7 sm:grid-cols-[3.5rem_1fr] sm:gap-6 sm:py-8">
+                <span className="font-mono text-xs font-medium tabular-nums text-brand-steel sm:text-sm">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
                 <div>
-                  <h3 className="font-display text-xl font-bold text-ink sm:text-2xl">
+                  <h3 className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
                     {feature.title}
                   </h3>
-                  <p className="mt-2 max-w-xl text-base leading-relaxed text-ink/70">
+                  <p className="mt-2 max-w-[54ch] text-base leading-relaxed text-muted-foreground">
                     {feature.text}
                   </p>
                 </div>
               </div>
             </Reveal>
           ))}
-        </ul>
+        </ol>
       </div>
     </section>
   );

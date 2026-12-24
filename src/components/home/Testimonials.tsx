@@ -92,60 +92,76 @@ export function Testimonials() {
   const go = (i: number) => setActive(((i % n) + n) % n);
 
   return (
-    <section id="testimonials" className="izems-public bg-mist py-20 sm:py-28">
+    <section
+      id="testimonials"
+      aria-labelledby="testimonials-heading"
+      className="izems-public border-t border-border bg-surface-sunken py-20 sm:py-28"
+    >
       <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
         <Reveal className="lg:col-span-4">
-          <h2 className="text-balance font-display text-3xl font-extrabold leading-tight text-ink sm:text-4xl">
+          <p className="text-xs font-medium tracking-wide text-brand-steel sm:text-[13px]">
+            Customer feedback
+          </p>
+          <h2
+            id="testimonials-heading"
+            className="mt-3 text-balance font-display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-[1.1] tracking-[-0.025em] text-ink"
+          >
             What customers say about working with us.
           </h2>
-          <p className="mt-5 max-w-sm text-base leading-relaxed text-ink/75">
+          <p className="mt-4 max-w-sm text-base leading-relaxed text-muted-foreground">
             Feedback from the contractors, engineers and traders we supply.
           </p>
 
-          <div className="mt-8 flex items-center gap-3">
+          <div className="mt-8 flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => go(active - 1)}
               aria-label="Previous testimonial"
-              className="inline-flex size-11 items-center justify-center rounded-full border border-ink/30 text-ink transition-colors hover:bg-ink hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel focus-visible:ring-offset-2"
+              className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md border border-border-strong bg-surface text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-sunken"
             >
-              <ChevronLeft className="size-5" />
+              <ChevronLeft className="size-5" aria-hidden />
             </button>
             <button
               type="button"
               onClick={() => go(active + 1)}
               aria-label="Next testimonial"
-              className="inline-flex size-11 items-center justify-center rounded-full border border-ink/30 text-ink transition-colors hover:bg-ink hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel focus-visible:ring-offset-2"
+              className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md border border-border-strong bg-surface text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-sunken"
             >
-              <ChevronRight className="size-5" />
+              <ChevronRight className="size-5" aria-hidden />
             </button>
-            <p className="ml-2 text-sm tabular-nums text-ink/60" aria-live="polite">
-              {active + 1} of {n}
+            <p
+              className="ml-2 font-mono text-xs tabular-nums text-muted-foreground"
+              aria-live="polite"
+            >
+              {String(active + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
             </p>
           </div>
         </Reveal>
 
-        <Reveal delay={80} className="lg:col-span-8">
+        <Reveal delay={60} className="lg:col-span-8">
           <figure
             key={active}
-            className="animate-[izems-fade-in_0.5s_ease] motion-reduce:animate-none"
+            className="animate-[izems-fade-in_0.4s_ease] motion-reduce:animate-none"
           >
             <div className="flex gap-1" role="img" aria-label={`${t.rating} out of 5 stars`}>
               {Array.from({ length: 5 }).map((_, s) => (
                 <Star
                   key={s}
                   aria-hidden
-                  className={cn("size-5", s < t.rating ? "fill-steel text-steel" : "text-alloy/60")}
+                  className={cn(
+                    "size-4",
+                    s < t.rating ? "fill-brand-steel text-brand-steel" : "text-alloy/60",
+                  )}
                 />
               ))}
             </div>
-            <blockquote className="mt-6 text-balance font-display text-2xl font-bold leading-snug text-ink sm:text-3xl lg:text-[2rem]">
+            <blockquote className="mt-6 text-balance font-display text-2xl font-bold leading-snug tracking-tight text-ink sm:text-3xl lg:text-[2rem]">
               “{t.text}”
             </blockquote>
-            <figcaption className="mt-8 border-t border-alloy/50 pt-5">
-              <span className="block font-display text-lg font-bold text-ink">{t.name}</span>
-              <span className="block text-sm text-ink/65">
-                {t.role}, {t.company}, {t.city}
+            <figcaption className="mt-8 border-t border-border pt-5">
+              <span className="block font-display text-base font-bold text-ink">{t.name}</span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                {t.role}, {t.company} · {t.city}
               </span>
             </figcaption>
           </figure>
@@ -158,12 +174,12 @@ export function Testimonials() {
                 onClick={() => setActive(i)}
                 aria-label={`Show testimonial from ${item.name}`}
                 aria-current={i === active ? "true" : undefined}
-                className="group flex-1 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel"
+                className="group flex-1 cursor-pointer py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-sunken"
               >
                 <span
                   className={cn(
-                    "block h-0.5 w-full transition-colors",
-                    i === active ? "bg-brand" : "bg-alloy/50 group-hover:bg-alloy",
+                    "block h-[2px] w-full transition-colors duration-[var(--duration-fast)]",
+                    i === active ? "bg-brand" : "bg-border-strong/50 group-hover:bg-brand-steel",
                   )}
                 />
               </button>

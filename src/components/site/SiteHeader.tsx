@@ -1,22 +1,35 @@
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { Menu, X, Phone, MessageCircle } from "lucide-react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { ChevronDown, Menu, MessageCircle, Phone } from "lucide-react";
 import logo from "@/assets/izems-logo.png";
-import { navLinks, siteConfig, whatsappLink } from "@/lib/site-config";
+import { footerProductLinks, navLinks, siteConfig, whatsappLink } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { SiteNavLink } from "@/components/site/SiteNavLink";
+import { ProductsNavDropdown } from "@/components/site/ProductsNavDropdown";
 
 type Props = {
   /**
-   * "overlay" sits transparently over the homepage hero and turns solid on
-   * scroll. "solid" is used on the catalogue and other pages.
+   * "overlay" sits transparently over the homepage hero and transitions to a
+   * solid surface on scroll. "solid" is used on the catalogue and other pages.
    */
   variant?: "overlay" | "solid";
 };
 
 export function SiteHeader({ variant = "solid" }: Props) {
   const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isProductsRoute = pathname.startsWith("/products");
+  const [mobileProductsOpen, setMobileProductsOpen] = useState(isProductsRoute);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -25,169 +38,272 @@ export function SiteHeader({ variant = "solid" }: Props) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Keep mobile product ranges expanded automatically when navigating inside /products.
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+    if (isProductsRoute) setMobileProductsOpen(true);
+  }, [isProductsRoute]);
 
-  const clear = variant === "overlay" && !scrolled && !open;
+  const clear = variant === "overlay" && !scrolled && !mobileOpen;
+
+  const desktopLinkBase = cn(
+    "relative inline-flex h-10 items-center whitespace-nowrap rounded-sm px-3 text-sm font-medium transition-colors duration-[var(--duration-fast)] focus-visible:outline-none focus-visible:ring-2",
+    clear
+      ? "text-white/90 hover:text-white focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+      : "text-foreground/80 hover:text-brand focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+  );
+
+  const desktopLinkActive = clear
+    ? "font-semibold text-white after:absolute after:inset-x-3 after:bottom-1 after:h-[2px] after:bg-white"
+    : "font-semibold text-brand after:absolute after:inset-x-3 after:bottom-1 after:h-[2px] after:bg-brand-steel";
 
   return (
     <>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:border focus:border-border focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-foreground focus:shadow-md focus:outline-none focus:ring-2 focus:ring-ring"
       >
         Skip to content
       </a>
+
       <header
         className={cn(
-          "izems-public fixed inset-x-0 top-0 z-50 transition-colors duration-300",
+          "izems-public fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-[var(--duration-normal)] ease-[var(--ease-out)] motion-reduce:transition-none",
           clear
-            ? "border-b border-transparent bg-transparent"
-            : "border-b border-alloy/40 bg-white/95 shadow-[0_1px_0_rgba(11,31,58,0.04)] backdrop-blur",
+            ? "border-b border-transparent bg-gradient-to-b from-ink/55 to-transparent"
+            : "border-b border-border bg-surface shadow-xs",
         )}
       >
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
+        {/* Controlled fixed height prevents layout shift when transitioning on scroll */}
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-[72px] lg:gap-8 lg:px-8">
+          {/* Zone 1: Brand Identity */}
           <Link
             to="/"
-            className="flex shrink-0 items-center gap-3"
+            className={cn(
+              "flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-sm focus-visible:outline-none focus-visible:ring-2",
+              clear
+                ? "focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+                : "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+            )}
             aria-label={`${siteConfig.name} home`}
           >
             <img
               src={logo}
               alt=""
-              width={48}
-              height={48}
-              className="size-12 rounded-md bg-white object-contain p-0.5 shadow-sm"
+              width={40}
+              height={40}
+              className={cn(
+                "size-9 shrink-0 rounded-sm bg-white object-contain p-0.5 lg:size-10",
+                !clear && "border border-border/80",
+              )}
             />
             <span
               className={cn(
-                "hidden font-display text-[15px] font-extrabold leading-tight tracking-tight transition-colors sm:block",
+                "font-display text-base font-extrabold leading-none tracking-tight transition-colors duration-[var(--duration-fast)]",
                 clear ? "text-white" : "text-ink",
               )}
             >
               IZEMS
-              <span
-                className={cn(
-                  "block text-xs font-medium tracking-normal transition-colors",
-                  clear ? "text-white/75" : "text-ink/60",
-                )}
-              >
-                Global Resources Ltd
-              </span>
             </span>
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
-            {navLinks.map((link) => {
-              const isProducts = link.to === "/products";
-              return (
+          {/* Zone 2: Primary Desktop Navigation */}
+          <nav
+            aria-label="Primary"
+            className="hidden min-w-0 items-center justify-center gap-0.5 lg:flex xl:gap-1"
+          >
+            {navLinks.map((link) =>
+              link.to === "/products" ? (
+                <ProductsNavDropdown key={link.label} clear={clear} />
+              ) : (
                 <SiteNavLink
                   key={link.label}
                   item={link}
-                  className={cn(
-                    "relative rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel",
-                    clear ? "text-white/90 hover:text-white" : "text-ink/80 hover:text-brand",
-                    isProducts &&
-                      "font-semibold after:absolute after:inset-x-3 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-steel",
-                  )}
-                  activeClassName={clear ? "text-white" : "text-brand"}
+                  className={desktopLinkBase}
+                  activeClassName={desktopLinkActive}
                 />
-              );
-            })}
+              ),
+            )}
           </nav>
 
-          <div className="hidden items-center gap-4 lg:flex">
+          {/* Zone 3: Business Actions & Mobile Menu Trigger */}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <a
               href={siteConfig.phoneHref}
               className={cn(
-                "hidden items-center gap-2 text-sm font-medium transition-colors xl:flex",
-                clear ? "text-white/90 hover:text-white" : "text-ink/80 hover:text-brand",
+                "hidden items-center gap-2 whitespace-nowrap rounded-sm px-2 py-2 text-sm font-medium tabular-nums transition-colors duration-[var(--duration-fast)] focus-visible:outline-none focus-visible:ring-2 xl:inline-flex",
+                clear
+                  ? "text-white/90 hover:text-white focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+                  : "text-foreground/80 hover:text-brand focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
               )}
             >
-              <Phone className="size-4" aria-hidden />
-              {siteConfig.phone}
+              <Phone className="size-4 shrink-0" aria-hidden />
+              <span>{siteConfig.phone}</span>
             </a>
-            <Link
-              to="/"
-              hash="contact"
-              className="inline-flex h-10 items-center rounded-md bg-steel px-5 text-sm font-semibold text-white transition-colors hover:bg-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+
+            <Button
+              asChild
+              variant="brand"
+              size="default"
+              className={cn(
+                "hidden whitespace-nowrap sm:inline-flex",
+                clear &&
+                  "focus-visible:ring-white focus-visible:ring-offset-ink",
+              )}
             >
-              Request a Quote
-            </Link>
-          </div>
+              <Link to="/" hash="contact">
+                Request a Quote
+              </Link>
+            </Button>
 
-          <button
-            type="button"
-            className={cn(
-              "inline-flex size-11 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel lg:hidden",
-              clear ? "text-white" : "text-ink",
-            )}
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-            aria-controls="mobile-menu"
-            onClick={() => setOpen((v) => !v)}
-          >
-            {open ? <X className="size-6" /> : <Menu className="size-6" />}
-          </button>
-        </div>
-
-        {/* Mobile menu */}
-        <div
-          id="mobile-menu"
-          className={cn(
-            "overflow-hidden border-alloy/40 bg-white transition-[max-height] duration-300 motion-reduce:transition-none lg:hidden",
-            open ? "max-h-[32rem] border-t" : "max-h-0",
-          )}
-          // Keep collapsed links out of the tab order.
-          {...(open ? {} : { inert: true })}
-        >
-          <nav aria-label="Mobile" className="flex flex-col px-4 pb-5 pt-2">
-            {navLinks.map((link) => {
-              const isProducts = link.to === "/products";
-              return (
-                <SiteNavLink
-                  key={link.label}
-                  item={link}
-                  onClick={() => setOpen(false)}
+            {/* Mobile / Tablet Navigation Drawer */}
+            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+              <SheetTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Open navigation menu"
                   className={cn(
-                    "flex min-h-12 items-center justify-between border-b border-alloy/30 px-1 text-base font-medium text-ink",
-                    isProducts && "font-semibold text-brand",
+                    "inline-flex size-11 shrink-0 items-center justify-center rounded-md border transition-colors duration-[var(--duration-fast)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 lg:hidden",
+                    clear
+                      ? "border-white/30 text-white hover:bg-white/10 focus-visible:ring-white"
+                      : "border-border text-ink hover:bg-surface-sunken focus-visible:ring-ring",
                   )}
-                  activeClassName="text-brand"
-                />
-              );
-            })}
-            <Link
-              to="/"
-              hash="contact"
-              onClick={() => setOpen(false)}
-              className="mt-4 inline-flex h-12 items-center justify-center rounded-md bg-steel text-base font-semibold text-white"
-            >
-              Request a Quote
-            </Link>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <a
-                href={siteConfig.phoneHref}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-alloy/60 text-sm font-medium text-ink"
+                >
+                  <Menu className="size-5" aria-hidden />
+                </button>
+              </SheetTrigger>
+
+              <SheetContent
+                side="right"
+                className="izems-public flex w-[min(92vw,360px)] flex-col gap-0 border-l border-border bg-surface-elevated p-0"
               >
-                <Phone className="size-4" aria-hidden /> Call
-              </a>
-              <a
-                href={whatsappLink()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-alloy/60 text-sm font-medium text-ink"
-              >
-                <MessageCircle className="size-4" aria-hidden /> WhatsApp
-              </a>
-            </div>
-          </nav>
+                <SheetHeader className="border-b border-border px-5 py-4 pr-14 text-left">
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src={logo}
+                      alt=""
+                      width={36}
+                      height={36}
+                      className="size-9 shrink-0 rounded-sm border border-border/80 bg-white object-contain p-0.5"
+                    />
+                    <div>
+                      <SheetTitle className="font-display text-base font-extrabold leading-tight text-ink">
+                        IZEMS
+                      </SheetTitle>
+                      <SheetDescription className="text-xs leading-tight text-muted-foreground">
+                        Global Resources Ltd
+                      </SheetDescription>
+                    </div>
+                  </div>
+                </SheetHeader>
+
+                <nav
+                  aria-label="Mobile"
+                  className="flex-1 overflow-y-auto px-5 py-3"
+                >
+                  <ul className="divide-y divide-border">
+                    {navLinks.map((link) => {
+                      if (link.to === "/products") {
+                        return (
+                          <li key={link.label} className="py-1">
+                            <div className="flex items-center">
+                              <SiteNavLink
+                                item={link}
+                                onClick={() => setMobileOpen(false)}
+                                className="flex min-h-12 flex-1 items-center text-base font-semibold text-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                                activeClassName="text-brand"
+                              />
+                              <button
+                                type="button"
+                                aria-expanded={mobileProductsOpen}
+                                aria-label={
+                                  mobileProductsOpen
+                                    ? "Collapse product ranges"
+                                    : "Expand product ranges"
+                                }
+                                onClick={() => setMobileProductsOpen((prev) => !prev)}
+                                className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-surface-sunken hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                <ChevronDown
+                                  className={cn(
+                                    "size-4 transition-transform duration-[var(--duration-fast)] motion-reduce:transition-none",
+                                    mobileProductsOpen && "rotate-180",
+                                  )}
+                                  aria-hidden
+                                />
+                              </button>
+                            </div>
+
+                            {mobileProductsOpen && (
+                              <ul className="mb-2 mt-1 space-y-0.5 border-l border-border pl-4">
+                                {footerProductLinks.map((range) => (
+                                  <li key={range.q}>
+                                    <Link
+                                      to="/products"
+                                      search={{ q: range.q }}
+                                      onClick={() => setMobileOpen(false)}
+                                      className="flex min-h-11 items-center rounded-sm px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-sunken hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    >
+                                      {range.label}
+                                    </Link>
+                                  </li>
+                                ))}
+                                <li>
+                                  <Link
+                                    to="/products"
+                                    onClick={() => setMobileOpen(false)}
+                                    className="flex min-h-11 items-center rounded-sm px-2 text-sm font-semibold text-brand transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  >
+                                    View all products
+                                  </Link>
+                                </li>
+                              </ul>
+                            )}
+                          </li>
+                        );
+                      }
+
+                      return (
+                        <li key={link.label}>
+                          <SiteNavLink
+                            item={link}
+                            onClick={() => setMobileOpen(false)}
+                            className="flex min-h-12 items-center text-base font-medium text-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                            activeClassName="font-semibold text-brand"
+                          />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </nav>
+
+                <div className="border-t border-border bg-surface-sunken/70 p-5">
+                  <Button asChild variant="brand" size="xl" className="w-full">
+                    <Link to="/" hash="contact" onClick={() => setMobileOpen(false)}>
+                      Request a Quote
+                    </Link>
+                  </Button>
+                  <div className="mt-3 grid grid-cols-2 gap-2.5">
+                    <Button asChild variant="outline" size="lg" className="w-full">
+                      <a href={siteConfig.phoneHref}>
+                        <Phone className="size-4" aria-hidden />
+                        Call
+                      </a>
+                    </Button>
+                    <Button asChild variant="outline" size="lg" className="w-full">
+                      <a
+                        href={whatsappLink()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <MessageCircle className="size-4" aria-hidden />
+                        WhatsApp
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
       </header>
     </>

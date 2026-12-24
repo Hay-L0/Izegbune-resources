@@ -4,15 +4,14 @@ import { z } from "zod";
 import type { Database } from "@/lib/supabase/types";
 import { CATALOG_PAGE_SIZE } from "@/lib/catalog-search";
 
-/** Public, read-only Supabase client (publishable key, no session). */
+/** Public, read-only Supabase client (publishable key, no session), or null if unconfigured. */
 function createPublicClient() {
-  return createClient<Database>(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
-    {
-      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-    },
-  );
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return null;
+  return createClient<Database>(url, key, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+  });
 }
 
 export type CatalogCategory = {
@@ -38,6 +37,9 @@ export type CatalogProduct = {
 /** Fetch active products + categories for public pages (SSR-safe). */
 export const getCatalog = createServerFn({ method: "GET" }).handler(async () => {
   const supabase = createPublicClient();
+  if (!supabase) {
+    return { categories: [] as CatalogCategory[], products: [] as CatalogProduct[] };
+  }
 
   const [categoriesRes, productsRes] = await Promise.all([
     supabase
@@ -68,6 +70,9 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async () => 
 export const getSiteSettings = createServerFn({ method: "GET" }).handler(
   async () => {
     const supabase = createPublicClient();
+    if (!supabase) {
+      return {} as Record<string, string>;
+    }
     const { data, error } = await supabase
       .from("site_settings")
       .select("key,value");
@@ -154,6 +159,19 @@ export const getProducts = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => listSchema.parse(data ?? {}))
   .handler(async ({ data }) => {
     const supabase = createPublicClient();
+    if (!supabase) {
+      return {
+        products: [] as ProductCardData[],
+        categories: [] as CatalogCategory[],
+        counts: {} as Record<string, number>,
+        totalActive: 0,
+        total: 0,
+        page: 1,
+        pageSize: CATALOG_PAGE_SIZE,
+        totalPages: 1,
+        activeCategoryId: null,
+      };
+    }
 
     const [categoriesRes, countsRes] = await Promise.all([
       supabase
@@ -271,6 +289,7 @@ export const getProductBySlug = createServerFn({ method: "GET" })
   )
   .handler(async ({ data }) => {
     const supabase = createPublicClient();
+    if (!supabase) return null;
 
     const productRes = await supabase
       .from("public_products")
@@ -315,6 +334,7 @@ export const getProductBySlug = createServerFn({ method: "GET" })
 /** Slugs of all active products, for the sitemap. */
 export const getProductSlugs = createServerFn({ method: "GET" }).handler(async () => {
   const supabase = createPublicClient();
+  if (!supabase) return [] as { slug: string; updated_at: string }[];
   const { data, error } = await supabase
     .from("public_products")
     .select("slug,updated_at")

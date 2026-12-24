@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { supabase } from "@/lib/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
 import { siteConfig } from "@/lib/site-config";
 import {
   normalizeEmail,
@@ -43,6 +43,10 @@ function AuthPage() {
       toast.error("Please enter your email address.");
       return;
     }
+    if (!isSupabaseConfigured()) {
+      toast.error("Authentication is not configured yet. Please set your Supabase environment variables.");
+      return;
+    }
     setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({
       email: cleanEmail,
@@ -63,6 +67,10 @@ function AuthPage() {
     const invalid = validateNewPassword(password, confirm);
     if (invalid) {
       toast.error(invalid);
+      return;
+    }
+    if (!isSupabaseConfigured()) {
+      toast.error("Authentication is not configured yet. Please set your Supabase environment variables.");
       return;
     }
     setLoading(true);
@@ -87,6 +95,10 @@ function AuthPage() {
     const cleanEmail = normalizeEmail(forgotEmail);
     if (!cleanEmail) {
       toast.error("Please enter your email address.");
+      return;
+    }
+    if (!isSupabaseConfigured()) {
+      toast.error("Authentication is not configured yet. Please set your Supabase environment variables.");
       return;
     }
     setLoading(true);

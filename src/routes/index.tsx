@@ -49,9 +49,9 @@ function Index() {
         <HeroSlider />
         <StatsSection />
         <AboutSection ownerImage={settings.owner_image_url} />
-        <IndustriesSection />
         <CatalogPromo />
         <WhyChoose />
+        <IndustriesSection />
         <DistributionSection />
         {showTestimonials && <Testimonials />}
         <QuoteCta />

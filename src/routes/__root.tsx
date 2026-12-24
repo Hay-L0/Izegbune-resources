@@ -13,7 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import { siteConfig } from "@/lib/site-config";
 import { publishAreaServed } from "@/lib/company-claims";
 import appCss from "../styles.css?url";
-import { supabase } from "@/lib/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -114,7 +114,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap",
       },
     ],
     scripts: [
@@ -163,6 +163,7 @@ function RootComponent() {
 
   // Keep the router/cache in sync with real identity transitions only.
   useEffect(() => {
+    if (!isSupabaseConfigured()) return;
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (
         event !== "SIGNED_IN" &&

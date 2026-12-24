@@ -1,29 +1,43 @@
-import { useId, useRef, useState } from "react";
-import placeholderStructural from "@/assets/placeholder-structural.jpg";
-import heroPipes from "@/assets/hero-pipes.jpg";
-import placeholderSupply from "@/assets/placeholder-supply.jpg";
-import aboutBg from "@/assets/about-bg.jpg";
+import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import { animate } from "animejs";
 import { industries } from "@/lib/site-content";
+import { industryVisuals } from "@/lib/home-media";
 import { Reveal } from "@/components/site/Reveal";
 import { cn } from "@/lib/utils";
-
-// Existing project photography, cropped differently per industry. Dedicated
-// photos per industry can replace these without touching anything else.
-const visuals: Record<string, { src: string; position: string }> = {
-  construction: { src: placeholderStructural, position: "center 40%" },
-  infrastructure: { src: placeholderStructural, position: "85% 60%" },
-  manufacturing: { src: aboutBg, position: "center 50%" },
-  fabrication: { src: heroPipes, position: "20% 50%" },
-  engineering: { src: heroPipes, position: "80% 40%" },
-  "industrial-development": { src: placeholderSupply, position: "10% 85%" },
-};
 
 export function IndustriesSection() {
   const [active, setActive] = useState(0);
   const baseId = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const panelContentRef = useRef<HTMLDivElement>(null);
+  const mountedRef = useRef(false);
+
   const current = industries[active];
-  const visual = visuals[current.id];
+  const visual = industryVisuals[current.id];
+
+  // Subtle compositor-only transition when switching sectors via Anime.js.
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
+    const el = panelContentRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const anim = animate(el, {
+      opacity: [0, 1],
+      translateY: [10, 0],
+      duration: 380,
+      ease: "outQuart",
+    });
+
+    return () => {
+      anim.cancel();
+    };
+  }, [active]);
 
   function onKeyDown(e: React.KeyboardEvent, i: number) {
     const last = industries.length - 1;
@@ -39,80 +53,130 @@ export function IndustriesSection() {
   }
 
   return (
-    <section id="industries" className="izems-public bg-ink py-20 text-white sm:py-28">
+    <section
+      id="industries"
+      aria-labelledby="industries-heading"
+      className="izems-public bg-ink py-20 text-white sm:py-28"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal>
-          <h2 className="max-w-3xl text-balance font-display text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
+          <p className="text-xs font-medium tracking-wide text-brand-sky sm:text-[13px]">
+            Industries &amp; applications
+          </p>
+          <h2
+            id="industries-heading"
+            className="mt-3 max-w-3xl text-balance font-display text-[clamp(1.9rem,3.4vw,3rem)] font-extrabold leading-[1.08] tracking-[-0.025em] text-white"
+          >
             Materials for the industries that build things.
           </h2>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg">
-            Our steel and building materials suit work across these sectors. Choose one to see what
+          <p className="mt-5 max-w-[56ch] text-base leading-relaxed text-white/75 sm:text-lg">
+            Our steel and building materials suit work across these sectors. Select one to see what
             we typically supply.
           </p>
         </Reveal>
 
         <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:gap-12">
+          {/* Architectural underline tabs on mobile, vertical hairline rail on desktop */}
           <div
             role="tablist"
             aria-label="Industries served"
             aria-orientation="vertical"
-            className="flex gap-2 overflow-x-auto pb-2 lg:col-span-5 lg:flex-col lg:gap-0 lg:overflow-visible lg:pb-0"
+            className="flex gap-1 overflow-x-auto border-b border-white/15 pb-px lg:col-span-5 lg:flex-col lg:gap-0 lg:overflow-visible lg:border-b-0 lg:pb-0"
           >
-            {industries.map((industry, i) => (
-              <button
-                key={industry.id}
-                ref={(el) => {
-                  tabRefs.current[i] = el;
-                }}
-                role="tab"
-                id={`${baseId}-tab-${industry.id}`}
-                aria-selected={i === active}
-                aria-controls={`${baseId}-panel`}
-                tabIndex={i === active ? 0 : -1}
-                onClick={() => setActive(i)}
-                onKeyDown={(e) => onKeyDown(e, i)}
-                className={cn(
-                  "shrink-0 whitespace-nowrap rounded-full border px-5 py-2.5 text-left font-display text-base font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:whitespace-normal lg:rounded-none lg:border-0 lg:border-t lg:border-white/15 lg:px-0 lg:py-5 lg:text-2xl lg:last:border-b",
-                  i === active
-                    ? "border-white bg-white text-ink lg:bg-transparent lg:text-white"
-                    : "border-white/25 text-white/60 hover:text-white lg:border-white/15",
-                )}
-              >
-                <span className="flex items-center gap-4">
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "hidden h-0.5 shrink-0 bg-steel transition-all duration-300 motion-reduce:transition-none lg:block",
-                      i === active ? "w-10" : "w-0",
-                    )}
-                  />
-                  {industry.name}
-                </span>
-              </button>
-            ))}
+            {industries.map((industry, i) => {
+              const isSelected = i === active;
+              return (
+                <button
+                  key={industry.id}
+                  ref={(el) => {
+                    tabRefs.current[i] = el;
+                  }}
+                  role="tab"
+                  type="button"
+                  id={`${baseId}-tab-${industry.id}`}
+                  aria-selected={isSelected}
+                  aria-controls={`${baseId}-panel`}
+                  tabIndex={isSelected ? 0 : -1}
+                  onClick={() => setActive(i)}
+                  onKeyDown={(e) => onKeyDown(e, i)}
+                  className={cn(
+                    "relative shrink-0 whitespace-nowrap border-b-2 px-4 py-3 text-left font-display text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-sky sm:text-base lg:whitespace-normal lg:border-b-0 lg:border-t lg:border-white/12 lg:px-0 lg:py-5 lg:text-xl lg:last:border-b lg:last:border-white/12",
+                    isSelected
+                      ? "border-brand-sky text-white"
+                      : "border-transparent text-white/60 hover:text-white",
+                  )}
+                >
+                  <span className="flex items-center gap-3.5 lg:gap-4">
+                    <span
+                      className={cn(
+                        "hidden font-mono text-xs tabular-nums transition-colors lg:inline",
+                        isSelected ? "text-brand-sky" : "text-white/35",
+                      )}
+                    >
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="flex-1">{industry.name}</span>
+                    <ArrowRight
+                      className={cn(
+                        "hidden size-4 shrink-0 transition-[opacity,transform] duration-[var(--duration-fast)] lg:block",
+                        isSelected
+                          ? "translate-x-0 text-brand-sky opacity-100"
+                          : "-translate-x-1 opacity-0",
+                      )}
+                      aria-hidden
+                    />
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
+          {/* Active sector photography + contextual catalogue shortcut */}
           <div
             role="tabpanel"
             id={`${baseId}-panel`}
             aria-labelledby={`${baseId}-tab-${current.id}`}
             className="lg:col-span-7"
           >
-            <div className="relative aspect-[4/3] overflow-hidden rounded-sm bg-brand sm:aspect-[16/10]">
-              <img
-                key={current.id}
-                src={visual.src}
-                alt=""
-                loading="lazy"
-                className="size-full animate-[izems-fade-in_0.6s_ease] object-cover motion-reduce:animate-none"
-                style={{ objectPosition: visual.position }}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/20 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
-                <h3 className="font-display text-2xl font-extrabold sm:text-3xl">{current.name}</h3>
-                <p className="mt-2 max-w-lg text-base leading-relaxed text-white/85">
-                  {current.text}
-                </p>
+            <div className="relative overflow-hidden rounded-md border border-white/12 bg-brand-navy-deep">
+              <div className="relative aspect-[4/3] sm:aspect-[16/10]">
+                {industries.map((industry) => {
+                  const itemVisual = industryVisuals[industry.id];
+                  const isCurrent = industry.id === current.id;
+                  return (
+                    <img
+                      key={industry.id}
+                      src={itemVisual.src}
+                      alt={isCurrent ? itemVisual.alt : ""}
+                      aria-hidden={!isCurrent}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      style={{ objectPosition: itemVisual.position }}
+                      className={cn(
+                        "absolute inset-0 size-full object-cover transition-opacity duration-500 ease-[var(--ease-industrial)] motion-reduce:transition-none",
+                        isCurrent ? "opacity-100" : "opacity-0",
+                      )}
+                    />
+                  );
+                })}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/92 via-ink/35 to-transparent" />
+
+                <div ref={panelContentRef} className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
+                  <h3 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                    {current.name}
+                  </h3>
+                  <p className="mt-2 max-w-[52ch] text-sm leading-relaxed text-white/85 sm:text-base">
+                    {current.text}
+                  </p>
+                  <Link
+                    to="/products"
+                    search={{ q: visual.rangeQuery }}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-brand-sky transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+                  >
+                    <span>Browse {visual.rangeLabel.toLowerCase()}</span>
+                    <ArrowRight className="size-3.5" aria-hidden />
+                  </Link>
+                </div>
               </div>
             </div>
           </div>

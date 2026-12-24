@@ -7,13 +7,13 @@ import tsConfigPaths from "vite-tsconfig-paths";
 import { nitro } from "nitro/vite";
 
 // Nitro preset: Vercel sets VERCEL=1 automatically. Override with DEPLOY_PRESET
-// (e.g. "node-server", "netlify"). Defaults to a Cloudflare-style worker in dist/.
-const preset = process.env.DEPLOY_PRESET ?? (process.env.VERCEL ? "vercel" : "cloudflare-module");
+// (e.g. "cloudflare-module", "netlify"). Defaults to a Node.js server in dist/.
+const preset = process.env.DEPLOY_PRESET ?? (process.env.VERCEL ? "vercel" : "node-server");
 // Vercel needs its own output folder; every other target writes to dist/.
 const output = preset === "vercel" ? {} : { output: { dir: "dist" } };
 
 export default defineConfig(({ command }) => ({
-  server: { host: "::", port: 8080 },
+  server: { host: "0.0.0.0", port: 3000, allowedHosts: true },
   resolve: { dedupe: ["react", "react-dom", "@tanstack/react-router", "@tanstack/react-start"] },
   plugins: [
     tsConfigPaths({ projects: ["./tsconfig.json"] }),

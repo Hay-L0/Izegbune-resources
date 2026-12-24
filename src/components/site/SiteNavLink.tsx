@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { NavItem } from "@/lib/site-config";
+import { cn } from "@/lib/utils";
 
 type Props = {
   item: NavItem;
@@ -18,11 +19,12 @@ type Props = {
  */
 export function SiteNavLink({ item, className, activeClassName, onClick, children }: Props) {
   const location = useRouterState({ select: (s) => s.location });
+  const currentHash = (location.hash ?? "").replace(/^#/, "");
 
   const active =
     item.to === "/products"
       ? location.pathname.startsWith("/products")
-      : location.pathname === "/" && (item.hash ?? "") === (location.hash ?? "");
+      : location.pathname === "/" && (item.hash ?? "") === currentHash;
 
   return (
     <Link
@@ -30,7 +32,7 @@ export function SiteNavLink({ item, className, activeClassName, onClick, childre
       hash={item.hash}
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={[className, active ? activeClassName : undefined].filter(Boolean).join(" ")}
+      className={cn(className, active && activeClassName)}
     >
       {children ?? item.label}
     </Link>

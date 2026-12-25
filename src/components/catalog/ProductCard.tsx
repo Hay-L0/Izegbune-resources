@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 import type { ProductCardData } from "@/lib/catalog.functions";
 import { ProductImage } from "@/components/site/ProductImage";
+import { Button } from "@/components/ui/button";
 
 type Props = {
   product: ProductCardData;
@@ -10,57 +12,68 @@ type Props = {
 
 export function ProductCard({ product, categoryName, onInquire }: Props) {
   const summary = product.short_description || product.description;
+
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-sm border border-alloy/50 bg-white transition-colors hover:border-steel">
+    <article className="group flex h-full flex-col overflow-hidden rounded-md border border-border bg-surface transition-[border-color,box-shadow] duration-[var(--duration-normal)] hover:border-brand-steel/70 hover:shadow-sm">
       <Link
         to="/products/$slug"
         params={{ slug: product.slug }}
-        className="relative block aspect-[4/3] overflow-hidden bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel"
+        className="relative block aspect-[4/3] overflow-hidden border-b border-border/70 bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         aria-label={`View details for ${product.name}`}
         tabIndex={-1}
       >
         <ProductImage
           src={product.image_url}
           alt={product.name}
-          className="izems-zoom transition-transform duration-500 group-hover:scale-[1.04]"
+          className="izems-zoom transition-transform duration-500 ease-[var(--ease-industrial)] group-hover:scale-[1.03]"
         />
         {product.is_featured && (
-          <span className="absolute left-3 top-3 rounded-sm bg-ink px-2.5 py-1 text-xs font-semibold text-white">
+          <span className="absolute left-3 top-3 rounded-xs bg-ink/90 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white">
             Featured
           </span>
         )}
       </Link>
 
       <div className="flex flex-1 flex-col p-5">
-        {categoryName && <p className="text-sm font-medium text-steel">{categoryName}</p>}
-        <h3 className="mt-1 font-display text-lg font-bold leading-snug text-ink">
+        {categoryName && <p className="text-xs font-medium text-brand-steel">{categoryName}</p>}
+
+        <h3 className="mt-1 font-display text-lg font-bold leading-snug tracking-tight text-ink">
           <Link
             to="/products/$slug"
             params={{ slug: product.slug }}
-            className="hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel"
+            className="rounded-xs transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {product.name}
           </Link>
         </h3>
+
         {summary && (
-          <p className="mt-2 line-clamp-2 flex-1 text-sm leading-relaxed text-ink/70">{summary}</p>
+          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+            {summary}
+          </p>
         )}
 
-        <div className="mt-5 flex gap-2">
-          <Link
-            to="/products/$slug"
-            params={{ slug: product.slug }}
-            className="inline-flex h-10 shrink-0 items-center justify-center rounded-md border border-ink/30 px-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel focus-visible:ring-offset-2"
-          >
-            View Details
-          </Link>
-          <button
+        <div className="mt-auto flex items-center gap-2 pt-5">
+          <Button
             type="button"
+            variant="brand"
+            size="default"
             onClick={() => onInquire(product)}
-            className="inline-flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-md bg-brand px-3 text-sm font-semibold text-white transition-colors hover:bg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel focus-visible:ring-offset-2"
+            className="h-10 flex-1 whitespace-nowrap px-3.5"
           >
-            Request Inquiry
-          </button>
+            Request quote
+          </Button>
+          <Button
+            asChild
+            variant="outline"
+            size="default"
+            className="h-10 shrink-0 whitespace-nowrap px-3.5"
+          >
+            <Link to="/products/$slug" params={{ slug: product.slug }}>
+              Details
+              <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          </Button>
         </div>
       </div>
     </article>

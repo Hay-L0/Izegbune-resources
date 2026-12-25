@@ -38,10 +38,12 @@ export function SiteHeader({ variant = "solid" }: Props) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Keep mobile product ranges expanded automatically when navigating inside /products.
+  // Keep mobile product ranges expanded automatically when navigating inside /products,
+  // and close the drawer if navigation completes via history back/forward.
   useEffect(() => {
+    setMobileOpen(false);
     if (isProductsRoute) setMobileProductsOpen(true);
-  }, [isProductsRoute]);
+  }, [pathname, isProductsRoute]);
 
   const clear = variant === "overlay" && !scrolled && !mobileOpen;
 
@@ -150,7 +152,7 @@ export function SiteHeader({ variant = "solid" }: Props) {
                   "focus-visible:ring-white focus-visible:ring-offset-ink",
               )}
             >
-              <Link to="/" hash="contact">
+              <Link to="/quote">
                 Request a Quote
               </Link>
             </Button>
@@ -278,7 +280,10 @@ export function SiteHeader({ variant = "solid" }: Props) {
 
                 <div className="border-t border-border bg-surface-sunken/70 p-5">
                   <Button asChild variant="brand" size="xl" className="w-full">
-                    <Link to="/" hash="contact" onClick={() => setMobileOpen(false)}>
+                    <Link
+                      to="/quote"
+                      onClick={() => setMobileOpen(false)}
+                    >
                       Request a Quote
                     </Link>
                   </Button>

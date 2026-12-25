@@ -1,16 +1,29 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Pencil, Trash2, Plus, ImagePlus, Star } from "lucide-react";
+import { Pencil, Trash2, Plus, ImagePlus, Star, Search, Package } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { uploadMedia } from "@/lib/media";
 import { PageHeader } from "@/components/admin/AdminShell";
 import { ProductImage } from "@/components/site/ProductImage";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/states";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { humanize, toneClass, type Tone } from "@/lib/admin-ui";
+import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -77,8 +90,17 @@ function slugify(s: string) {
     .replace(/^-+|-+$/g, "");
 }
 
+const statusTone: Record<ProductRow["status"], Tone> = {
+  active: "success",
+  draft: "neutral",
+  out_of_stock: "danger",
+  archived: "warning",
+};
+
 function ProductsAdmin() {
   const qc = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [editing, setEditing] = useState<ProductRow | null>(null);
   const [deleting, setDeleting] = useState<ProductRow | null>(null);
 
@@ -107,6 +129,20 @@ function ProductsAdmin() {
     },
   });
 
+  const filtered = useMemo(() => {
+    let rows = products ?? [];
+    if (statusFilter !== "all") {
+      rows = rows.filter((p) => p.status === statusFilter);
+    }
+    const q = search.trim().toLowerCase();
+    if (q) {
+      rows = rows.filter((p) =>
+        [p.name, p.sku, p.slug].filter(Boolean).some((v) => v!.toLowerCase().includes(q)),
+      );
+    }
+    return rows;
+  }, [products, search, statusFilter]);
+
   async function remove(p: ProductRow) {
     const { error } = await supabase.from("products").delete().eq("id", p.id);
     if (error) return toast.error(error.message);
@@ -130,53 +166,78 @@ function ProductsAdmin() {
         }
       />
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
-        <table className="w-full min-w-[720px] text-sm">
-          <thead className="border-b border-border bg-secondary/50 text-left text-muted-foreground">
-            <tr>
-              <th className="p-3 font-semibold">Product</th>
-              <th className="p-3 font-semibold">Category</th>
-              <th className="p-3 font-semibold">Stock</th>
-              <th className="p-3 font-semibold">Status</th>
-              <th className="p-3 text-right font-semibold">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading && (
-              <tr>
-                <td colSpan={5} className="p-6 text-center text-muted-foreground">
-                  Loading…
-                </td>
-              </tr>
-            )}
-            {products?.map((p) => (
-              <tr key={p.id} className="border-b border-border last:border-0">
-                <td className="p-3">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            placeholder="Search products by name, SKU or slug…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-full sm:w-44">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="draft">Draft</SelectItem>
+            <SelectItem value="out_of_stock">Out of stock</SelectItem>
+            <SelectItem value="archived">Archived</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <Table className="min-w-[720px]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Product</TableHead>
+              <TableHead>Category</TableHead>
+              <TableHead>Stock</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading &&
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell colSpan={5}>
+                    <Skeleton className="h-8 w-full" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            {filtered.map((p) => (
+              <TableRow key={p.id}>
+                <TableCell>
                   <div className="flex items-center gap-3">
-                    <div className="size-11 shrink-0 overflow-hidden rounded-lg bg-secondary">
+                    <div className="size-11 shrink-0 overflow-hidden rounded-lg border border-border bg-secondary">
                       {p.image_url ? (
                         <ProductImage src={p.image_url} alt={p.name} />
                       ) : (
                         <div className="flex size-full items-center justify-center text-muted-foreground">
-                          <ImagePlus className="size-4" />
+                          <ImagePlus className="size-4" aria-hidden />
                         </div>
                       )}
                     </div>
                     <div>
-                      <p className="flex items-center gap-1 font-medium text-primary">
-                        {p.name}
+                      <p className="flex items-center gap-1.5 font-medium text-primary">
+                        <span>{p.name}</span>
                         {p.is_featured && (
-                          <Star className="size-3 fill-gold text-gold" />
+                          <Star className="size-3 fill-gold text-gold" aria-label="Featured" />
                         )}
                       </p>
-                      <p className="text-xs text-muted-foreground">{p.sku || "—"}</p>
+                      <p className="font-mono text-xs text-muted-foreground">{p.sku || "—"}</p>
                     </div>
                   </div>
-                </td>
-                <td className="p-3 text-muted-foreground">
+                </TableCell>
+                <TableCell className="text-muted-foreground">
                   {categories?.find((c) => c.id === p.category_id)?.name || "—"}
-                </td>
-                <td className="p-3">
+                </TableCell>
+                <TableCell>
                   <span
                     className={
                       p.stock_quantity <= p.low_stock_threshold
@@ -186,14 +247,14 @@ function ProductsAdmin() {
                   >
                     {p.stock_quantity}
                   </span>
-                </td>
-                <td className="p-3">
-                  <span className="rounded-full bg-secondary px-2 py-0.5 text-xs capitalize text-foreground">
-                    {p.status.replace("_", " ")}
-                  </span>
-                </td>
-                <td className="p-3">
-                  <div className="flex justify-end gap-2">
+                </TableCell>
+                <TableCell>
+                  <Badge className={cn("font-semibold", toneClass[statusTone[p.status]])}>
+                    {humanize(p.status)}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <div className="flex justify-end gap-1">
                     <Button
                       size="icon"
                       variant="ghost"
@@ -211,18 +272,26 @@ function ProductsAdmin() {
                       <Trash2 className="size-4 text-destructive" />
                     </Button>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-            {!isLoading && products?.length === 0 && (
-              <tr>
-                <td colSpan={5} className="p-6 text-center text-muted-foreground">
-                  No products yet.
-                </td>
-              </tr>
+            {!isLoading && filtered.length === 0 && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={5} className="p-6">
+                  <EmptyState
+                    icon={Package}
+                    title={products?.length ? "No matching products" : "No products yet"}
+                    description={
+                      products?.length
+                        ? "Adjust your search or status filter."
+                        : "Add your first steel or building material item to publish it."
+                    }
+                  />
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {editing && (

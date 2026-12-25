@@ -1,10 +1,13 @@
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Trash2, Mail } from "lucide-react";
+import { Trash2, Mail, MessageSquare, Search } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { PageHeader } from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { EmptyState, LoadingState, StatusLabel } from "@/components/ui/states";
 import {
   Select,
   SelectContent,
@@ -27,8 +30,18 @@ type Msg = {
   created_at: string;
 };
 
+const msgTone: Record<Msg["status"], "warning" | "info" | "success" | "neutral"> = {
+  new: "warning",
+  read: "info",
+  replied: "success",
+  archived: "neutral",
+};
+
 function MessagesAdmin() {
   const qc = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+
   const { data, isLoading } = useQuery({
     queryKey: ["admin-messages"],
     queryFn: async () => {
@@ -40,6 +53,20 @@ function MessagesAdmin() {
       return data as Msg[];
     },
   });
+
+  const filtered = useMemo(() => {
+    let rows = data ?? [];
+    if (statusFilter !== "all") {
+      rows = rows.filter((m) => m.status === statusFilter);
+    }
+    const q = search.trim().toLowerCase();
+    if (q) {
+      rows = rows.filter((m) =>
+        [m.name, m.email, m.message].some((v) => v.toLowerCase().includes(q)),
+      );
+    }
+    return rows;
+  }, [data, statusFilter, search]);
 
   async function setStatus(id: string, status: Msg["status"]) {
     const { error } = await supabase
@@ -61,28 +88,62 @@ function MessagesAdmin() {
     <div>
       <PageHeader
         title="Messages"
-        description="Inquiries and quote requests submitted through your website."
+        description="Inquiries submitted through your website contact forms."
       />
-      {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
-      {!isLoading && data?.length === 0 && (
-        <div className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground">
-          No messages yet.
+
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            placeholder="Search by sender, email or message…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
         </div>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-full sm:w-44">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All messages</SelectItem>
+            <SelectItem value="new">New</SelectItem>
+            <SelectItem value="read">Read</SelectItem>
+            <SelectItem value="replied">Replied</SelectItem>
+            <SelectItem value="archived">Archived</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {isLoading && <LoadingState title="Loading messages…" />}
+      {!isLoading && filtered.length === 0 && (
+        <EmptyState
+          icon={MessageSquare}
+          title={data?.length ? "No matching messages" : "No messages yet"}
+          description={
+            data?.length
+              ? "Adjust your search or status filter."
+              : "Customer inquiries sent from the public website will appear here."
+          }
+        />
       )}
       <div className="grid gap-4">
-        {data?.map((m) => (
+        {filtered.map((m) => (
           <div
             key={m.id}
-            className="rounded-2xl border border-border bg-card p-5 shadow-sm"
+            className="rounded-xl border border-border bg-card p-5"
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <p className="font-bold text-primary">{m.name}</p>
-                <div className="mt-0.5 flex flex-wrap gap-x-4 text-sm text-muted-foreground">
-                  <a href={`mailto:${m.email}`} className="hover:text-accent">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <p className="font-bold text-primary">{m.name}</p>
+                  <StatusLabel tone={msgTone[m.status]}>{m.status}</StatusLabel>
+                </div>
+                <div className="mt-1 flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+                  <a href={`mailto:${m.email}`} className="hover:text-brand">
                     {m.email}
                   </a>
-                  {m.phone && <span>{m.phone}</span>}
+                  {m.phone && <span className="tabular-nums">{m.phone}</span>}
                   <span>{new Date(m.created_at).toLocaleString()}</span>
                 </div>
               </div>

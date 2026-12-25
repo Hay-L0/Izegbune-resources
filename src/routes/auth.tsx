@@ -159,7 +159,7 @@ function AuthPage() {
               <button
                 type="button"
                 onClick={() => setForgotOpen(false)}
-                className="text-center text-sm text-accent hover:underline"
+                className="text-center text-sm font-medium text-brand-steel hover:text-brand hover:underline"
               >
                 ← Back to sign in
               </button>
@@ -213,7 +213,7 @@ function AuthPage() {
                         setForgotEmail(email);
                         setForgotOpen(true);
                       }}
-                      className="text-xs text-accent hover:underline"
+                      className="text-xs font-medium text-brand-steel hover:text-brand hover:underline"
                     >
                       Forgot password?
                     </button>
@@ -293,7 +293,7 @@ function AuthPage() {
         )}
 
         <p className="mt-6 text-center text-xs text-muted-foreground">
-          <Link to="/" className="text-accent hover:underline">
+          <Link to="/" className="font-medium text-brand-steel hover:text-brand hover:underline">
             ← Back to website
           </Link>
         </p>

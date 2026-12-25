@@ -18,5 +18,7 @@
     "lib": "@/lib",
     "hooks": "@/hooks"
   },
-  "registries": {}
+  "registries": {
+    "@vengeanceui": "https://raw.githubusercontent.com/Ashutoshx11/VengeanceUI/main/public/r/{name}.json"
+  }
 }

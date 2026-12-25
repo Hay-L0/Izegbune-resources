@@ -1,14 +1,30 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
-import placeholderStructural from "@/assets/placeholder-structural.jpg";
+import { ChevronLeft, ChevronRight, Loader2, MessageCircle, Search, X } from "lucide-react";
 import type { ProductCardData } from "@/lib/catalog.functions";
 import { productsSearchSchema, SORT_OPTIONS, type CatalogSort } from "@/lib/catalog-search";
 import { siteConfig, whatsappLink } from "@/lib/site-config";
 import { CatalogLoading, CatalogRouteError } from "@/components/catalog/CatalogStates";
+import {
+  ActiveFilterStrip,
+  CatalogCategorySidebar,
+  CatalogMobileFilterDrawer,
+} from "@/components/catalog/CatalogFilters";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { QuoteDialog, type QuoteProduct } from "@/components/catalog/QuoteDialog";
+import { PageHeaderBand } from "@/components/site/PageHeaderBand";
+import { AnimatedNumber } from "@/components/ui/animated-number";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 export const Route = createFileRoute("/products/")({
   validateSearch: (search: Record<string, unknown>) => productsSearchSchema.parse(search),
@@ -60,6 +76,7 @@ export const Route = createFileRoute("/products/")({
 function CatalogPage() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/products/" });
   const isLoading = useRouterState({ select: (s) => s.isLoading });
   const [quoteProduct, setQuoteProduct] = useState<QuoteProduct | null>(null);
   const [quoteOpen, setQuoteOpen] = useState(false);
@@ -68,12 +85,16 @@ function CatalogPage() {
     () => new Map(data.categories.map((c) => [c.id, c])),
     [data.categories],
   );
-  const visibleCategories = data.categories.filter(
-    (c) => (data.counts[c.id] ?? 0) > 0 || c.id === data.activeCategoryId,
+  const visibleCategories = useMemo(
+    () =>
+      data.categories.filter((c) => (data.counts[c.id] ?? 0) > 0 || c.id === data.activeCategoryId),
+    [data.categories, data.counts, data.activeCategoryId],
   );
+
   const activeCategory = data.activeCategoryId ? categoryById.get(data.activeCategoryId) : null;
   const q = search.q ?? "";
-  const hasFilters = !!q || !!activeCategory;
+  const sort = search.sort ?? "featured";
+  const activeFilterCount = (activeCategory ? 1 : 0) + (sort !== "featured" ? 1 : 0);
 
   function inquire(product: ProductCardData) {
     setQuoteProduct({
@@ -84,89 +105,186 @@ function CatalogPage() {
     setQuoteOpen(true);
   }
 
-  const from = (data.page - 1) * data.pageSize + 1;
-  const to = from + data.products.length - 1;
+  function updateSearch(patch: {
+    q?: string | undefined;
+    category?: string | undefined;
+    sort?: CatalogSort | undefined;
+    replace?: boolean;
+  }) {
+    const { replace, ...next } = patch;
+    navigate({
+      replace,
+      search: (prev) => ({
+        ...prev,
+        ...("q" in next ? { q: next.q } : {}),
+        ...("category" in next ? { category: next.category } : {}),
+        ...("sort" in next ? { sort: next.sort === "featured" ? undefined : next.sort } : {}),
+        page: undefined,
+      }),
+    });
+  }
+
+  function resetAll() {
+    navigate({ search: () => ({}) });
+  }
+
+  const from = data.total === 0 ? 0 : (data.page - 1) * data.pageSize + 1;
+  const to = data.total === 0 ? 0 : from + data.products.length - 1;
 
   return (
     <>
-      {/* Catalogue hero */}
-      <section
-        aria-labelledby="catalogue-heading"
-        className="relative isolate overflow-hidden bg-ink text-white"
-      >
-        <img
-          src={placeholderStructural}
-          alt=""
-          className="absolute inset-0 -z-10 size-full object-cover opacity-40"
-          style={{ objectPosition: "center 40%" }}
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/85 to-ink/40" />
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <h1
-            id="catalogue-heading"
-            className="max-w-3xl text-balance font-display text-4xl font-extrabold leading-[1.05] sm:text-5xl lg:text-6xl"
-          >
-            Quality Materials. Built for Every Project.
-          </h1>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg">
-            Explore our range of steel products and building materials, carefully presented to help
-            you find the right supply solutions for your project.
-          </p>
-          <SearchBox key={q} initial={q} />
-        </div>
-      </section>
+      <PageHeaderBand
+        surface="cobalt"
+        crumbs={[
+          { label: "Home", to: "/" },
+          activeCategory
+            ? { label: "Products", to: "/products" }
+            : { label: "Products" },
+          ...(activeCategory ? [{ label: activeCategory.name }] : []),
+        ]}
+        eyebrow={activeCategory ? "Category directory" : "Commercial steel & materials catalogue"}
+        title={activeCategory ? activeCategory.name : "Product catalogue"}
+        description={
+          activeCategory?.description ||
+          "Browse steel pipes, structural sections, sheets, rods and industrial building materials."
+        }
+        rightSlot={
+          <SearchBox
+            urlQuery={q}
+            loading={isLoading}
+            onSearch={(nextQ, replace) => updateSearch({ q: nextQ || undefined, replace })}
+          />
+        }
+      />
 
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-        <div className="grid gap-8 lg:grid-cols-[240px_1fr] lg:gap-12">
-          {/* Categories */}
-          <nav
-            aria-label="Product categories"
-            className="min-w-0 lg:sticky lg:top-24 lg:self-start"
-          >
-            <h2 className="mb-3 hidden font-display text-base font-bold text-ink lg:block">
-              Categories
-            </h2>
-            <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0 lg:pb-0">
-              <CategoryItem
-                label="All Products"
-                count={data.totalActive}
-                active={!data.activeCategoryId}
-                slug={undefined}
-              />
-              {visibleCategories.map((c) => (
-                <CategoryItem
-                  key={c.id}
-                  label={c.name}
-                  count={data.counts[c.id] ?? 0}
-                  active={c.id === data.activeCategoryId}
-                  slug={c.slug}
-                />
-              ))}
-            </ul>
-          </nav>
+      {/* Main catalogue body */}
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        <div className="grid gap-8 lg:grid-cols-[252px_1fr] lg:gap-10">
+          {/* Desktop sticky sidebar */}
+          <CatalogCategorySidebar
+            categories={visibleCategories}
+            counts={data.counts}
+            totalActive={data.totalActive}
+            activeCategoryId={data.activeCategoryId}
+          />
 
-          {/* Results */}
+          {/* Results column */}
           <div id="results" className="min-w-0 scroll-mt-24">
-            <Toolbar
-              from={from}
-              to={to}
-              total={data.total}
-              sort={search.sort ?? "featured"}
+            {/* Mobile/tablet quick category chips (only shown if categories exist) */}
+            {visibleCategories.length > 0 && (
+              <nav
+                aria-label="Quick category selection"
+                className="-mx-4 mb-5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:hidden"
+              >
+                <ul className="flex gap-2">
+                  <MobileCategoryLink
+                    label="All"
+                    count={data.totalActive}
+                    active={!data.activeCategoryId}
+                    slug={undefined}
+                  />
+                  {visibleCategories.map((c) => (
+                    <MobileCategoryLink
+                      key={c.id}
+                      label={c.name}
+                      count={data.counts[c.id] ?? 0}
+                      active={c.id === data.activeCategoryId}
+                      slug={c.slug}
+                    />
+                  ))}
+                </ul>
+              </nav>
+            )}
+
+            {/* Toolbar: Result count + mobile drawer trigger + desktop sort */}
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+              <div aria-live="polite" className="min-w-0">
+                <p className="font-display text-lg font-bold text-ink sm:text-xl">
+                  {activeCategory?.name ?? "All products"}
+                </p>
+                <p className="mt-0.5 text-sm tabular-nums text-muted-foreground">
+                  {data.total === 0 ? (
+                    "No products found"
+                  ) : (
+                    <>
+                      Showing {from}–{to} of <AnimatedNumber value={data.total} /> product
+                      {data.total === 1 ? "" : "s"}
+                    </>
+                  )}
+                  {q ? ` for “${q}”` : ""}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <CatalogMobileFilterDrawer
+                  categories={visibleCategories}
+                  counts={data.counts}
+                  totalActive={data.totalActive}
+                  activeCategorySlug={activeCategory?.slug}
+                  sort={sort}
+                  activeFilterCount={activeFilterCount}
+                  onApply={({ category, sort: nextSort }) =>
+                    updateSearch({ category, sort: nextSort })
+                  }
+                  onReset={resetAll}
+                />
+
+                {/* Desktop sort control */}
+                <div className="hidden items-center gap-2.5 sm:flex">
+                  <label
+                    htmlFor="catalogue-sort"
+                    className="whitespace-nowrap text-sm font-medium text-muted-foreground"
+                  >
+                    Sort by
+                  </label>
+                  <Select
+                    value={sort}
+                    onValueChange={(value) => updateSearch({ sort: value as CatalogSort })}
+                  >
+                    <SelectTrigger
+                      id="catalogue-sort"
+                      className="h-10 w-[176px] bg-surface text-sm font-medium"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                      {SORT_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+
+            {/* Removable active filter summary */}
+            <ActiveFilterStrip
               query={q}
               categoryName={activeCategory?.name}
-              hasFilters={hasFilters}
+              onClearQuery={() => updateSearch({ q: undefined })}
+              onClearCategory={() => updateSearch({ category: undefined })}
             />
 
+            {/* Grid or empty/no-results states */}
             <div
               aria-busy={isLoading}
-              className={cn("transition-opacity duration-200", isLoading && "opacity-60")}
+              className={cn(
+                "transition-opacity duration-[var(--duration-normal)]",
+                isLoading && "opacity-60",
+              )}
             >
               {data.totalActive === 0 ? (
                 <EmptyCatalogue />
               ) : data.products.length === 0 ? (
-                <NoResults query={q} categoryName={activeCategory?.name} />
+                <NoResults
+                  query={q}
+                  categoryName={activeCategory?.name}
+                  onClearQuery={() => updateSearch({ q: undefined })}
+                />
               ) : (
-                <ul className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
                   {data.products.map((product) => (
                     <li key={product.id}>
                       <ProductCard
@@ -182,7 +300,7 @@ function CatalogPage() {
               )}
             </div>
 
-            <Pagination page={data.page} totalPages={data.totalPages} />
+            <Pagination page={data.page} totalPages={data.totalPages} total={data.total} />
           </div>
         </div>
       </div>
@@ -192,14 +310,64 @@ function CatalogPage() {
   );
 }
 
-function SearchBox({ initial }: { initial: string }) {
-  const navigate = useNavigate({ from: "/products/" });
-  const [value, setValue] = useState(initial);
+function SearchBox({
+  urlQuery,
+  loading,
+  onSearch,
+}: {
+  urlQuery: string;
+  loading: boolean;
+  onSearch: (next: string, replace?: boolean) => void;
+}) {
+  const [value, setValue] = useState(urlQuery);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const timerRef = useRef<number | null>(null);
 
-  function submit(next: string) {
-    navigate({
-      search: (prev) => ({ ...prev, q: next.trim() || undefined, page: undefined }),
-    });
+  // Keep input synced when URL changes externally (e.g., Clear all / Back button).
+  useEffect(() => {
+    setValue(urlQuery);
+  }, [urlQuery]);
+
+  // Global "/" shortcut focuses search when user isn't typing in a field.
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      inputRef.current?.focus();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Cleanup pending debounce timer on unmount.
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  function scheduleSearch(next: string) {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      if (next.trim() !== urlQuery) onSearch(next.trim(), true);
+    }, SEARCH_DEBOUNCE_MS);
+  }
+
+  function clearSearch() {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    setValue("");
+    if (urlQuery) onSearch("", false);
+    inputRef.current?.focus();
   }
 
   return (
@@ -207,52 +375,71 @@ function SearchBox({ initial }: { initial: string }) {
       role="search"
       onSubmit={(e) => {
         e.preventDefault();
-        submit(value);
+        if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+        onSearch(value.trim(), false);
       }}
-      className="mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row"
+      className="flex gap-2"
     >
       <div className="relative flex-1">
         <label htmlFor="catalogue-search" className="sr-only">
-          Search products
+          Search products by name, material, grade, category or code
         </label>
-        <Search
-          className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink/50"
-          aria-hidden
-        />
+        {loading ? (
+          <Loader2
+            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-brand-steel"
+            aria-hidden
+          />
+        ) : (
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+        )}
         <input
+          ref={inputRef}
           id="catalogue-search"
           type="search"
           value={value}
           maxLength={100}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="Search by product, category or code"
-          className="h-14 w-full rounded-md border border-transparent bg-white pl-12 pr-12 text-base text-ink placeholder:text-ink/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel"
+          onChange={(e) => {
+            const next = e.target.value;
+            setValue(next);
+            scheduleSearch(next);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && value) {
+              e.preventDefault();
+              clearSearch();
+            }
+          }}
+          placeholder="Search product, material, grade or code…"
+          className="h-12 w-full rounded-md border border-white/20 bg-surface pl-10 pr-10 text-sm text-ink placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky sm:text-base"
         />
         {value && (
           <button
             type="button"
-            onClick={() => {
-              setValue("");
-              if (initial) submit("");
-            }}
+            onClick={clearSearch}
             aria-label="Clear search"
-            className="absolute right-2 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-md text-ink/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel"
+            className="absolute right-1.5 top-1/2 inline-flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="size-5" />
+            <X className="size-4" aria-hidden />
           </button>
         )}
       </div>
-      <button
+
+      <Button
         type="submit"
-        className="inline-flex h-14 items-center justify-center rounded-md bg-steel px-8 text-base font-semibold text-white transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        variant="brand"
+        size="lg"
+        className="h-12 shrink-0 px-5 hover:bg-white hover:text-ink focus-visible:ring-white focus-visible:ring-offset-ink sm:px-6"
       >
         Search
-      </button>
+      </Button>
     </form>
   );
 }
 
-function CategoryItem({
+function MobileCategoryLink({
   label,
   count,
   active,
@@ -271,17 +458,17 @@ function CategoryItem({
         search={(prev) => ({ ...prev, category: slug, page: undefined })}
         aria-current={active ? "true" : undefined}
         className={cn(
-          "flex items-center justify-between gap-3 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel lg:rounded-none lg:border-0 lg:border-l-2 lg:px-4 lg:py-2.5",
+          "inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-sm border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           active
-            ? "border-ink bg-ink text-white lg:bg-white lg:text-brand lg:border-brand lg:font-semibold"
-            : "border-alloy/70 bg-white text-ink/80 hover:border-ink lg:border-transparent lg:bg-transparent lg:hover:bg-white",
+            ? "border-brand bg-brand text-white font-semibold"
+            : "border-border bg-surface text-foreground hover:border-brand-steel",
         )}
       >
         <span>{label}</span>
         <span
           className={cn(
-            "text-xs tabular-nums",
-            active ? "text-white/70 lg:text-brand/70" : "text-ink/50",
+            "font-mono text-xs tabular-nums",
+            active ? "text-white/80" : "text-muted-foreground",
           )}
         >
           {count}
@@ -291,131 +478,85 @@ function CategoryItem({
   );
 }
 
-function Toolbar({
-  from,
-  to,
-  total,
-  sort,
-  query,
-  categoryName,
-  hasFilters,
-}: {
-  from: number;
-  to: number;
-  total: number;
-  sort: CatalogSort;
-  query: string;
-  categoryName?: string;
-  hasFilters: boolean;
-}) {
-  const navigate = useNavigate({ from: "/products/" });
-  return (
-    <div className="flex flex-col gap-4 border-b border-alloy/50 pb-5 sm:flex-row sm:items-end sm:justify-between">
-      <div aria-live="polite">
-        <p className="font-display text-xl font-bold text-ink">{categoryName ?? "All Products"}</p>
-        <p className="mt-1 text-sm text-ink/70">
-          {total === 0
-            ? "No products found"
-            : `Showing ${from}–${to} of ${total} product${total === 1 ? "" : "s"}`}
-          {query ? ` for “${query}”` : ""}
-        </p>
-        {hasFilters && (
-          <Link
-            from="/products/"
-            to="/products"
-            search={(prev) => ({ sort: prev.sort })}
-            className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-brand underline-offset-4 hover:underline"
-          >
-            <X className="size-3.5" aria-hidden /> Clear search and filters
-          </Link>
-        )}
-      </div>
-      <div className="flex items-center gap-3">
-        <label htmlFor="catalogue-sort" className="text-sm font-medium text-ink/70">
-          Sort by
-        </label>
-        <select
-          id="catalogue-sort"
-          value={sort}
-          onChange={(e) =>
-            navigate({
-              search: (prev) => ({
-                ...prev,
-                sort: e.target.value === "featured" ? undefined : (e.target.value as CatalogSort),
-                page: undefined,
-              }),
-            })
-          }
-          className="h-11 rounded-md border border-alloy bg-white px-3 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel"
-        >
-          {SORT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
-  );
-}
-
 function EmptyCatalogue() {
   return (
-    <div className="mt-10 rounded-sm border border-dashed border-alloy bg-white px-6 py-16 text-center">
-      <h2 className="font-display text-2xl font-bold text-ink">The catalogue is being updated</h2>
-      <p className="mx-auto mt-3 max-w-md text-base text-ink/70">
-        No products are published right now. Tell us what you need and we&apos;ll confirm
-        availability and pricing directly.
+    <div className="mt-8 rounded-md border border-dashed border-border-strong bg-surface px-6 py-16 text-center">
+      <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">
+        The catalogue is being updated
+      </h2>
+      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
+        No products are currently available to display. Tell us what materials you need and our team
+        will confirm availability and pricing directly.
       </p>
       <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-        <Link
-          to="/"
-          hash="contact"
-          className="inline-flex h-12 items-center justify-center rounded-md bg-brand px-7 text-base font-semibold text-white hover:bg-ink"
-        >
-          Contact us
-        </Link>
-        <a
-          href={whatsappLink("Hello IZEMS, I'd like to enquire about your products.")}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex h-12 items-center justify-center rounded-md border border-ink/30 px-7 text-base font-semibold text-ink hover:bg-mist"
-        >
-          Ask on WhatsApp
-        </a>
+        <Button asChild variant="brand" size="lg" className="h-11 px-7">
+          <Link to="/quote">
+            Request a quote
+          </Link>
+        </Button>
+        <Button asChild variant="outline" size="lg" className="h-11 px-7">
+          <a
+            href={whatsappLink("Hello IZEMS, I'd like to enquire about your products.")}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle className="size-4" aria-hidden />
+            Ask on WhatsApp
+          </a>
+        </Button>
       </div>
     </div>
   );
 }
 
-function NoResults({ query, categoryName }: { query: string; categoryName?: string }) {
+function NoResults({
+  query,
+  categoryName,
+  onClearQuery,
+}: {
+  query: string;
+  categoryName?: string;
+  onClearQuery: () => void;
+}) {
   return (
-    <div className="mt-10 rounded-sm border border-dashed border-alloy bg-white px-6 py-16 text-center">
-      <h2 className="font-display text-2xl font-bold text-ink">No products match your search</h2>
-      <p className="mx-auto mt-3 max-w-md text-base text-ink/70">
-        {query ? `We couldn't find “${query}”` : "There are no products"}
-        {categoryName ? ` in ${categoryName}` : ""}. Try a different word, check the spelling, or
-        clear your filters.
+    <div className="mt-8 rounded-md border border-dashed border-border-strong bg-surface px-6 py-16 text-center">
+      <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">
+        {query ? "No products match your search" : "No products in this category"}
+      </h2>
+      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
+        {query ? `We couldn't find “${query}”` : "There are no matching items"}
+        {categoryName ? ` in ${categoryName}` : ""}. Try a different term, check the spelling, or
+        reset your filters.
       </p>
       <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-        <Link
-          from="/products/"
-          to="/products"
-          search={(prev) => ({ sort: prev.sort })}
-          className="inline-flex h-12 items-center justify-center rounded-md bg-brand px-7 text-base font-semibold text-white hover:bg-ink"
-        >
-          Show all products
-        </Link>
-        <a
-          href={whatsappLink(
-            `Hello IZEMS, I'm looking for ${query || "a product"} but couldn't find it on your site.`,
-          )}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex h-12 items-center justify-center rounded-md border border-ink/30 px-7 text-base font-semibold text-ink hover:bg-mist"
-        >
-          Can&apos;t find it? Ask us
-        </a>
+        {query && (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={onClearQuery}
+            className="h-11 px-6"
+          >
+            Clear search
+          </Button>
+        )}
+        <Button asChild variant="brand" size="lg" className="h-11 px-6">
+          <Link from="/products/" to="/products" search={(prev) => ({ sort: prev.sort })}>
+            Show all products
+          </Link>
+        </Button>
+        <Button asChild variant="outline" size="lg" className="h-11 px-6">
+          <a
+            href={whatsappLink(
+              `Hello IZEMS, I'm looking for ${query || "a product"} but couldn't find it on your site.`,
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle className="size-4" aria-hidden />
+            Ask us
+          </a>
+        </Button>
       </div>
     </div>
   );
@@ -432,64 +573,107 @@ function pageWindow(page: number, total: number): (number | "gap")[] {
   return out;
 }
 
-function Pagination({ page, totalPages }: { page: number; totalPages: number }) {
+function Pagination({
+  page,
+  totalPages,
+  total,
+}: {
+  page: number;
+  totalPages: number;
+  total: number;
+}) {
   if (totalPages <= 1) return null;
-  const item =
-    "inline-flex h-11 min-w-11 items-center justify-center rounded-md border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel";
+
+  const base =
+    "inline-flex h-10 min-w-10 items-center justify-center rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
   return (
-    <nav
-      aria-label="Catalogue pages"
-      className="mt-12 flex flex-wrap items-center justify-center gap-2"
-    >
-      {page > 1 ? (
-        <Link
-          from="/products/"
-          to="/products"
-          hash="results"
-          search={(prev) => ({ ...prev, page: page - 1 === 1 ? undefined : page - 1 })}
-          className={cn(item, "border-alloy bg-white text-ink hover:border-ink")}
-          aria-label="Previous page"
-        >
-          <ChevronLeft className="size-4" aria-hidden />
-        </Link>
-      ) : null}
-      {pageWindow(page, totalPages).map((p, i) =>
-        p === "gap" ? (
-          <span key={`gap-${i}`} aria-hidden className="px-1 text-ink/50">
-            …
-          </span>
-        ) : (
+    <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row">
+      <p className="font-mono text-xs tabular-nums text-muted-foreground">
+        Page {page} of {totalPages} · {total} product{total === 1 ? "" : "s"}
+      </p>
+
+      <nav
+        aria-label="Catalogue pages"
+        className="flex flex-wrap items-center justify-center gap-1.5"
+      >
+        {page > 1 ? (
           <Link
-            key={p}
             from="/products/"
             to="/products"
             hash="results"
-            search={(prev) => ({ ...prev, page: p === 1 ? undefined : p })}
-            aria-current={p === page ? "page" : undefined}
-            aria-label={`Page ${p}`}
+            search={(prev) => ({ ...prev, page: page - 1 === 1 ? undefined : page - 1 })}
+            className={cn(base, "gap-1 border-border bg-surface text-ink hover:border-brand")}
+            aria-label="Previous page"
+          >
+            <ChevronLeft className="size-4" aria-hidden />
+            <span className="hidden sm:inline">Prev</span>
+          </Link>
+        ) : (
+          <span
+            aria-disabled="true"
             className={cn(
-              item,
-              p === page
-                ? "border-brand bg-brand text-white"
-                : "border-alloy bg-white text-ink hover:border-ink",
+              base,
+              "gap-1 border-border/60 bg-surface-sunken text-muted-foreground/60",
             )}
           >
-            {p}
+            <ChevronLeft className="size-4" aria-hidden />
+            <span className="hidden sm:inline">Prev</span>
+          </span>
+        )}
+
+        {pageWindow(page, totalPages).map((p, i) =>
+          p === "gap" ? (
+            <span key={`gap-${i}`} aria-hidden className="px-1 text-muted-foreground">
+              …
+            </span>
+          ) : (
+            <Link
+              key={p}
+              from="/products/"
+              to="/products"
+              hash="results"
+              search={(prev) => ({ ...prev, page: p === 1 ? undefined : p })}
+              aria-current={p === page ? "page" : undefined}
+              aria-label={`Page ${p}`}
+              className={cn(
+                base,
+                "font-mono tabular-nums",
+                p === page
+                  ? "border-brand bg-brand font-semibold text-white"
+                  : "border-border bg-surface text-ink hover:border-brand",
+              )}
+            >
+              {p}
+            </Link>
+          ),
+        )}
+
+        {page < totalPages ? (
+          <Link
+            from="/products/"
+            to="/products"
+            hash="results"
+            search={(prev) => ({ ...prev, page: page + 1 })}
+            className={cn(base, "gap-1 border-border bg-surface text-ink hover:border-brand")}
+            aria-label="Next page"
+          >
+            <span className="hidden sm:inline">Next</span>
+            <ChevronRight className="size-4" aria-hidden />
           </Link>
-        ),
-      )}
-      {page < totalPages ? (
-        <Link
-          from="/products/"
-          to="/products"
-          hash="results"
-          search={(prev) => ({ ...prev, page: page + 1 })}
-          className={cn(item, "border-alloy bg-white text-ink hover:border-ink")}
-          aria-label="Next page"
-        >
-          <ChevronRight className="size-4" aria-hidden />
-        </Link>
-      ) : null}
-    </nav>
+        ) : (
+          <span
+            aria-disabled="true"
+            className={cn(
+              base,
+              "gap-1 border-border/60 bg-surface-sunken text-muted-foreground/60",
+            )}
+          >
+            <span className="hidden sm:inline">Next</span>
+            <ChevronRight className="size-4" aria-hidden />
+          </span>
+        )}
+      </nav>
+    </div>
   );
 }

@@ -23,19 +23,18 @@ export const siteConfig = {
 
 export type NavItem = {
   label: string;
-  /** Route the link points at. Section links live on the homepage. */
-  to: "/" | "/products";
-  /** Section id on the target page (no leading #). */
+  /** Route destination across the IZEMS corporate website. */
+  to: "/" | "/about" | "/services" | "/products" | "/contact" | "/quote";
+  /** Optional section id on the target page (no leading #). */
   hash?: string;
 };
 
 export const navLinks: readonly NavItem[] = [
   { label: "Home", to: "/" },
-  { label: "About Us", to: "/", hash: "about" },
-  { label: "Industries", to: "/", hash: "industries" },
-  { label: "Why IZEMS", to: "/", hash: "why" },
+  { label: "About Us", to: "/about" },
+  { label: "Services", to: "/services" },
   { label: "Products", to: "/products" },
-  { label: "Contact", to: "/", hash: "contact" },
+  { label: "Contact", to: "/contact" },
 ];
 
 /**

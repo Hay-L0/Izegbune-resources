@@ -13,9 +13,19 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { PageHeader, Button } from "@/components/admin/AdminShell";
+import { Badge } from "@/components/ui/badge";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -170,15 +180,15 @@ function InventoryAdmin() {
       />
 
       {lowCount > 0 && (
-        <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-          <AlertTriangle className="size-4" />
-          {lowCount} item(s) at or below their low-stock threshold.
+        <div className="mb-4 flex items-center gap-2 rounded-lg border border-warning-border bg-warning-surface p-3 text-sm font-medium text-warning-foreground">
+          <AlertTriangle className="size-4 shrink-0" aria-hidden />
+          <span>{lowCount} item(s) at or below their low-stock threshold.</span>
         </div>
       )}
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input placeholder="Search inventory…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
         </div>
         <Select value={avFilter} onValueChange={setAvFilter}>
@@ -192,48 +202,55 @@ function InventoryAdmin() {
         </Select>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full text-sm">
-          <thead className="sticky top-0 bg-secondary text-left text-xs uppercase tracking-wide text-muted-foreground">
-            <tr>
-              <th className="p-3">SKU</th>
-              <th className="p-3">Product</th>
-              <th className="p-3 hidden lg:table-cell">Warehouse</th>
-              <th className="p-3">Qty</th>
-              <th className="p-3 hidden md:table-cell">Selling</th>
-              <th className="p-3">Availability</th>
-              <th className="p-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>SKU</TableHead>
+              <TableHead>Product</TableHead>
+              <TableHead className="hidden lg:table-cell">Warehouse</TableHead>
+              <TableHead>Qty</TableHead>
+              <TableHead className="hidden md:table-cell">Selling</TableHead>
+              <TableHead>Availability</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {isLoading && Array.from({ length: 5 }).map((_, i) => (
-              <tr key={i} className="border-t border-border"><td colSpan={7} className="p-3"><Skeleton className="h-6 w-full" /></td></tr>
+              <TableRow key={i}><TableCell colSpan={7}><Skeleton className="h-6 w-full" /></TableCell></TableRow>
             ))}
             {!isLoading && filtered.length === 0 && (
-              <tr><td colSpan={7} className="p-10 text-center text-muted-foreground"><Boxes className="mx-auto mb-2 size-8 opacity-40" />No inventory found.</td></tr>
+              <TableRow className="hover:bg-transparent"><TableCell colSpan={7} className="p-10 text-center text-muted-foreground"><Boxes className="mx-auto mb-2 size-8 opacity-40" aria-hidden />No inventory found.</TableCell></TableRow>
             )}
             {filtered.map((r) => {
               const av = availability(r);
               return (
-                <tr key={r.id} className={cn("border-t border-border transition-colors hover:bg-secondary/50", av.tone === "danger" && "bg-red-50/50 dark:bg-red-500/5", av.tone === "warning" && "bg-amber-50/50 dark:bg-amber-500/5")}>
-                  <td className="p-3 font-mono text-xs">{r.sku || "—"}</td>
-                  <td className="p-3"><div className="font-medium">{r.name}</div><div className="text-xs text-muted-foreground">{catName(r.category_id)}</div></td>
-                  <td className="p-3 hidden lg:table-cell text-muted-foreground">{r.warehouse || "—"}</td>
-                  <td className="p-3 font-semibold">{r.stock_quantity}</td>
-                  <td className="p-3 hidden md:table-cell">{formatCurrency(r.selling_price)}</td>
-                  <td className="p-3"><span className={cn("inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold", toneClass[av.tone])}>{av.label}</span></td>
-                  <td className="p-3">
+                <TableRow key={r.id} className={cn(av.tone === "danger" && "bg-danger-surface/30", av.tone === "warning" && "bg-warning-surface/30")}>
+                  <TableCell className="font-mono text-xs">
+                    {r.sku ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>{r.sku}</span>
+                        <CopyButton value={r.sku} label={`Copy SKU ${r.sku}`} surface="light" />
+                      </span>
+                    ) : "—"}
+                  </TableCell>
+                  <TableCell><div className="font-medium">{r.name}</div><div className="text-xs text-muted-foreground">{catName(r.category_id)}</div></TableCell>
+                  <TableCell className="hidden lg:table-cell text-muted-foreground">{r.warehouse || "—"}</TableCell>
+                  <TableCell className="font-semibold">{r.stock_quantity}</TableCell>
+                  <TableCell className="hidden md:table-cell">{formatCurrency(r.selling_price)}</TableCell>
+                  <TableCell><Badge className={cn("font-semibold", toneClass[av.tone])}>{av.label}</Badge></TableCell>
+                  <TableCell>
                     <div className="flex justify-end gap-1">
                       <Button size="icon" variant="ghost" onClick={() => { setAdjust({ row: r, mode: "add" }); setAdjustQty(""); }} aria-label="Restock"><Plus className="size-4 text-emerald-600" /></Button>
                       <Button size="icon" variant="ghost" onClick={() => { setAdjust({ row: r, mode: "reduce" }); setAdjustQty(""); }} aria-label="Reduce"><Minus className="size-4 text-amber-600" /></Button>
                       <Button size="icon" variant="ghost" onClick={() => setEditing({ ...r })} aria-label="Edit"><Pencil className="size-4" /></Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {/* Edit dialog */}

@@ -10,11 +10,15 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { MotionConfig } from "motion/react";
+
 import { siteConfig } from "@/lib/site-config";
 import { publishAreaServed } from "@/lib/company-claims";
 import appCss from "../styles.css?url";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { RouteProgressBar } from "@/components/site/RouteProgressBar";
 
 function NotFoundComponent() {
   return (
@@ -179,9 +183,14 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <Toaster richColors position="top-center" />
+      <MotionConfig reducedMotion="user">
+        <TooltipProvider delayDuration={200}>
+          <RouteProgressBar />
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+          <Toaster richColors position="top-center" />
+        </TooltipProvider>
+      </MotionConfig>
     </QueryClientProvider>
   );
 }

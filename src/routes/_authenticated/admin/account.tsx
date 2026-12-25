@@ -67,7 +67,7 @@ function AccountPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+        <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
           <h2 className="text-sm font-bold text-primary">Account details</h2>
           <dl className="mt-4 grid gap-3 text-sm">
             <div className="flex justify-between gap-4">
@@ -89,7 +89,7 @@ function AccountPage() {
 
         <form
           onSubmit={handleChange}
-          className="grid gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"
+          className="grid gap-4 rounded-xl border border-border bg-card p-5 sm:p-6"
         >
           <div className="flex items-center gap-2">
             <KeyRound className="size-4 text-primary" />

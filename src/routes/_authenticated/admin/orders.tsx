@@ -13,10 +13,20 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { PageHeader, Button } from "@/components/admin/AdminShell";
+import { Badge as UiBadge } from "@/components/ui/badge";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -88,9 +98,9 @@ const fulTone: Record<FulfillmentStatus, Tone> = {
 
 function Badge({ tone, children }: { tone: Tone; children: React.ReactNode }) {
   return (
-    <span className={cn("inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold", toneClass[tone])}>
+    <UiBadge className={cn("font-semibold", toneClass[tone])}>
       {children}
-    </span>
+    </UiBadge>
   );
 }
 
@@ -297,49 +307,56 @@ function OrdersAdmin() {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full text-sm">
-          <thead className="sticky top-0 bg-secondary text-left text-xs uppercase tracking-wide text-muted-foreground">
-            <tr>
-              <th className="p-3"><Checkbox checked={allSelected} onCheckedChange={(c) => setSelected(c ? new Set(filtered.map((o) => o.id)) : new Set())} /></th>
-              <th className="p-3">Order ID</th>
-              <th className="p-3">Customer</th>
-              <th className="p-3 hidden lg:table-cell">Amount</th>
-              <th className="p-3">Payment</th>
-              <th className="p-3 hidden md:table-cell">Fulfillment</th>
-              <th className="p-3 hidden xl:table-cell">Staff</th>
-              <th className="p-3 hidden lg:table-cell">Date</th>
-              <th className="p-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead><Checkbox checked={allSelected} onCheckedChange={(c) => setSelected(c ? new Set(filtered.map((o) => o.id)) : new Set())} /></TableHead>
+              <TableHead>Order ID</TableHead>
+              <TableHead>Customer</TableHead>
+              <TableHead className="hidden lg:table-cell">Amount</TableHead>
+              <TableHead>Payment</TableHead>
+              <TableHead className="hidden md:table-cell">Fulfillment</TableHead>
+              <TableHead className="hidden xl:table-cell">Staff</TableHead>
+              <TableHead className="hidden lg:table-cell">Date</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {isLoading && Array.from({ length: 5 }).map((_, i) => (
-              <tr key={i} className="border-t border-border"><td colSpan={9} className="p-3"><Skeleton className="h-6 w-full" /></td></tr>
+              <TableRow key={i}><TableCell colSpan={9}><Skeleton className="h-6 w-full" /></TableCell></TableRow>
             ))}
             {!isLoading && filtered.length === 0 && (
-              <tr><td colSpan={9} className="p-10 text-center text-muted-foreground"><ClipboardList className="mx-auto mb-2 size-8 opacity-40" />No orders found.</td></tr>
+              <TableRow className="hover:bg-transparent"><TableCell colSpan={9} className="p-10 text-center text-muted-foreground"><ClipboardList className="mx-auto mb-2 size-8 opacity-40" aria-hidden />No orders found.</TableCell></TableRow>
             )}
             {filtered.map((o) => (
-              <tr key={o.id} className="border-t border-border transition-colors hover:bg-secondary/50">
-                <td className="p-3"><Checkbox checked={selected.has(o.id)} onCheckedChange={(c) => setSelected((prev) => { const n = new Set(prev); if (c) n.add(o.id); else n.delete(o.id); return n; })} /></td>
-                <td className="p-3 font-mono text-xs font-semibold text-primary">{o.order_number}</td>
-                <td className="p-3"><div className="font-medium">{o.customer_name}</div><div className="text-xs text-muted-foreground">{o.company || o.customer_email}</div></td>
-                <td className="p-3 hidden lg:table-cell font-medium">{formatCurrency(o.total)}</td>
-                <td className="p-3"><Badge tone={payTone[o.payment_status]}>{humanize(o.payment_status)}</Badge></td>
-                <td className="p-3 hidden md:table-cell"><Badge tone={fulTone[o.fulfillment_status]}>{humanize(o.fulfillment_status)}</Badge></td>
-                <td className="p-3 hidden xl:table-cell text-muted-foreground">{staffName(o.assigned_staff)}</td>
-                <td className="p-3 hidden lg:table-cell text-muted-foreground">{formatDate(o.created_at)}</td>
-                <td className="p-3">
+              <TableRow key={o.id}>
+                <TableCell><Checkbox checked={selected.has(o.id)} onCheckedChange={(c) => setSelected((prev) => { const n = new Set(prev); if (c) n.add(o.id); else n.delete(o.id); return n; })} /></TableCell>
+                <TableCell className="font-mono text-xs font-semibold text-primary">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>{o.order_number}</span>
+                    {o.order_number && (
+                      <CopyButton value={o.order_number} label={`Copy ${o.order_number}`} surface="light" />
+                    )}
+                  </span>
+                </TableCell>
+                <TableCell><div className="font-medium">{o.customer_name}</div><div className="text-xs text-muted-foreground">{o.company || o.customer_email}</div></TableCell>
+                <TableCell className="hidden lg:table-cell font-medium">{formatCurrency(o.total)}</TableCell>
+                <TableCell><Badge tone={payTone[o.payment_status]}>{humanize(o.payment_status)}</Badge></TableCell>
+                <TableCell className="hidden md:table-cell"><Badge tone={fulTone[o.fulfillment_status]}>{humanize(o.fulfillment_status)}</Badge></TableCell>
+                <TableCell className="hidden xl:table-cell text-muted-foreground">{staffName(o.assigned_staff)}</TableCell>
+                <TableCell className="hidden lg:table-cell text-muted-foreground">{formatDate(o.created_at)}</TableCell>
+                <TableCell>
                   <div className="flex justify-end gap-1">
                     <Button size="icon" variant="ghost" onClick={() => setEditing(o)} aria-label="Edit"><Pencil className="size-4" /></Button>
                     <Button size="icon" variant="ghost" onClick={() => printOrder(o)} aria-label="Print"><Printer className="size-4" /></Button>
                     <Button size="icon" variant="ghost" onClick={() => setConfirm({ order: o })} aria-label="Delete"><Trash2 className="size-4 text-destructive" /></Button>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {/* Edit dialog */}
@@ -347,7 +364,14 @@ function OrdersAdmin() {
         <DialogContent className="sm:max-w-lg">
           {editing && (
             <>
-              <DialogHeader><DialogTitle className="font-mono">{editing.order_number}</DialogTitle></DialogHeader>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 font-mono">
+                  <span>{editing.order_number}</span>
+                  {editing.order_number && (
+                    <CopyButton value={editing.order_number} label={`Copy ${editing.order_number}`} surface="light" />
+                  )}
+                </DialogTitle>
+              </DialogHeader>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Customer" value={editing.customer_name} />
                 <Field label="Company" value={editing.company} />

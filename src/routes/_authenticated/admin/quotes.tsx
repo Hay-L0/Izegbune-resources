@@ -15,11 +15,21 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { PageHeader, Button } from "@/components/admin/AdminShell";
+import { Badge } from "@/components/ui/badge";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -100,14 +110,9 @@ const emptyDraft = {
 
 function StatusBadge({ status }: { status: QuoteStatus }) {
   return (
-    <span
-      className={cn(
-        "inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold",
-        toneClass[statusTone[status]],
-      )}
-    >
+    <Badge className={cn("font-semibold", toneClass[statusTone[status]])}>
       {humanize(status)}
-    </span>
+    </Badge>
   );
 }
 
@@ -396,11 +401,11 @@ function QuotesAdmin() {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full text-sm">
-          <thead className="sticky top-0 bg-secondary text-left text-xs uppercase tracking-wide text-muted-foreground">
-            <tr>
-              <th className="p-3">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>
                 <Checkbox
                   checked={allSelected}
                   onCheckedChange={(c) =>
@@ -409,38 +414,35 @@ function QuotesAdmin() {
                     )
                   }
                 />
-              </th>
-              <th className="p-3">Quote ID</th>
-              <th className="p-3">Customer</th>
-              <th className="p-3 hidden md:table-cell">Product</th>
-              <th className="p-3 hidden lg:table-cell">Submitted</th>
-              <th className="p-3">Status</th>
-              <th className="p-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+              <TableHead>Quote ID</TableHead>
+              <TableHead>Customer</TableHead>
+              <TableHead className="hidden md:table-cell">Product</TableHead>
+              <TableHead className="hidden lg:table-cell">Submitted</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {isLoading &&
               Array.from({ length: 5 }).map((_, i) => (
-                <tr key={i} className="border-t border-border">
-                  <td colSpan={7} className="p-3">
+                <TableRow key={i}>
+                  <TableCell colSpan={7}>
                     <Skeleton className="h-6 w-full" />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
             {!isLoading && filtered.length === 0 && (
-              <tr>
-                <td colSpan={7} className="p-10 text-center text-muted-foreground">
-                  <FileText className="mx-auto mb-2 size-8 opacity-40" />
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={7} className="p-10 text-center text-muted-foreground">
+                  <FileText className="mx-auto mb-2 size-8 opacity-40" aria-hidden />
                   No quotes found.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
             {filtered.map((q) => (
-              <tr
-                key={q.id}
-                className="border-t border-border transition-colors hover:bg-secondary/50"
-              >
-                <td className="p-3">
+              <TableRow key={q.id}>
+                <TableCell>
                   <Checkbox
                     checked={selected.has(q.id)}
                     onCheckedChange={(c) =>
@@ -452,26 +454,35 @@ function QuotesAdmin() {
                       })
                     }
                   />
-                </td>
-                <td className="p-3 font-mono text-xs font-semibold text-primary">
-                  {q.quote_number}
-                </td>
-                <td className="p-3">
+                </TableCell>
+                <TableCell className="font-mono text-xs font-semibold text-primary">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>{q.quote_number}</span>
+                    {q.quote_number && (
+                      <CopyButton
+                        value={q.quote_number}
+                        label={`Copy ${q.quote_number}`}
+                        surface="light"
+                      />
+                    )}
+                  </span>
+                </TableCell>
+                <TableCell>
                   <div className="font-medium">{q.customer_name}</div>
                   <div className="text-xs text-muted-foreground">
                     {q.company || q.email}
                   </div>
-                </td>
-                <td className="p-3 hidden md:table-cell">
+                </TableCell>
+                <TableCell className="hidden md:table-cell">
                   {q.product_name || "—"}
-                </td>
-                <td className="p-3 hidden lg:table-cell text-muted-foreground">
+                </TableCell>
+                <TableCell className="hidden lg:table-cell text-muted-foreground">
                   {formatDate(q.created_at)}
-                </td>
-                <td className="p-3">
+                </TableCell>
+                <TableCell>
                   <StatusBadge status={q.status} />
-                </td>
-                <td className="p-3">
+                </TableCell>
+                <TableCell>
                   <div className="flex justify-end gap-1">
                     <Button
                       size="icon"
@@ -498,11 +509,11 @@ function QuotesAdmin() {
                       <Trash2 className="size-4 text-destructive" />
                     </Button>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {/* Detail dialog */}
@@ -513,6 +524,13 @@ function QuotesAdmin() {
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-3">
                   <span className="font-mono text-base">{viewing.quote_number}</span>
+                  {viewing.quote_number && (
+                    <CopyButton
+                      value={viewing.quote_number}
+                      label={`Copy ${viewing.quote_number}`}
+                      surface="light"
+                    />
+                  )}
                   <StatusBadge status={viewing.status} />
                 </DialogTitle>
               </DialogHeader>
@@ -604,18 +622,14 @@ function QuotesAdmin() {
 
               <DialogFooter className="flex-wrap gap-2 sm:justify-between">
                 <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      window.open(
-                        `mailto:${viewing.email}?subject=${encodeURIComponent(
-                          `Your quotation ${viewing.quote_number}`,
-                        )}`,
-                        "_blank",
-                      )
-                    }
-                  >
-                    Respond
+                  <Button variant="outline" asChild>
+                    <a
+                      href={`mailto:${viewing.email}?subject=${encodeURIComponent(
+                        `Your quotation ${viewing.quote_number}`,
+                      )}`}
+                    >
+                      Respond
+                    </a>
                   </Button>
                   <Button variant="outline" onClick={() => printQuote(viewing)}>
                     <Printer className="mr-1.5 size-4" /> Print

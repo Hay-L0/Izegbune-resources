@@ -1,11 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
+import { Mail, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { PageHeader } from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState, StatusLabel } from "@/components/ui/states";
 import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/admin/newsletter")({
   component: NewsletterAdmin,
@@ -70,34 +80,40 @@ function NewsletterAdmin() {
           </Button>
         }
       />
-      <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
-        <table className="w-full min-w-[520px] text-sm">
-          <thead className="border-b border-border bg-secondary/50 text-left text-muted-foreground">
-            <tr>
-              <th className="p-3 font-semibold">Email</th>
-              <th className="p-3 font-semibold">Subscribed</th>
-              <th className="p-3 font-semibold">Active</th>
-              <th className="p-3 text-right font-semibold">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading && (
-              <tr>
-                <td colSpan={4} className="p-6 text-center text-muted-foreground">
-                  Loading…
-                </td>
-              </tr>
-            )}
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <Table className="min-w-[520px]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Email</TableHead>
+              <TableHead>Subscribed</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading &&
+              Array.from({ length: 4 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell colSpan={4}>
+                    <Skeleton className="h-6 w-full" />
+                  </TableCell>
+                </TableRow>
+              ))}
             {data?.map((s) => (
-              <tr key={s.id} className="border-b border-border last:border-0">
-                <td className="p-3 font-medium text-primary">{s.email}</td>
-                <td className="p-3 text-muted-foreground">
+              <TableRow key={s.id}>
+                <TableCell className="font-medium text-primary">{s.email}</TableCell>
+                <TableCell className="text-muted-foreground">
                   {new Date(s.created_at).toLocaleDateString()}
-                </td>
-                <td className="p-3">
-                  <Switch checked={s.is_active} onCheckedChange={() => toggle(s)} />
-                </td>
-                <td className="p-3">
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <Switch checked={s.is_active} onCheckedChange={() => toggle(s)} />
+                    <StatusLabel tone={s.is_active ? "success" : "neutral"}>
+                      {s.is_active ? "Active" : "Paused"}
+                    </StatusLabel>
+                  </div>
+                </TableCell>
+                <TableCell>
                   <div className="flex justify-end">
                     <Button
                       size="icon"
@@ -108,11 +124,22 @@ function NewsletterAdmin() {
                       <Trash2 className="size-4 text-destructive" />
                     </Button>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+            {!isLoading && data?.length === 0 && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={4} className="p-6">
+                  <EmptyState
+                    icon={Mail}
+                    title="No subscribers yet"
+                    description="Subscribers collected from the website footer will appear here."
+                  />
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

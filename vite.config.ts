@@ -12,14 +12,27 @@ const preset = process.env.DEPLOY_PRESET ?? (process.env.VERCEL ? "vercel" : "no
 // Vercel needs its own output folder; every other target writes to dist/.
 const output = preset === "vercel" ? {} : { output: { dir: "dist" } };
 
+// Third-party React libraries ship "use client" directives that do not apply to
+// this Vite/TanStack Start bundle; suppress only that harmless Rolldown warning.
+function onwarn(
+  warning: { code?: string; message: string },
+  warn: (warning: { code?: string; message: string }) => void,
+) {
+  if (warning.code === "MODULE_LEVEL_DIRECTIVE" && warning.message.includes('"use client"')) {
+    return;
+  }
+  warn(warning);
+}
+
 export default defineConfig(({ command }) => ({
   server: { host: "0.0.0.0", port: 3000, allowedHosts: true },
+  build: { rolldownOptions: { onwarn } },
   resolve: { dedupe: ["react", "react-dom", "@tanstack/react-router", "@tanstack/react-start"] },
   plugins: [
     tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tailwindcss(),
     tanstackStart({ server: { entry: "server" } }),
-    ...(command === "build" ? [nitro({ preset, ...output })] : []),
+    ...(command === "build" ? [nitro({ preset, ...output, rolldownConfig: { onwarn } })] : []),
     viteReact(),
   ],
 }));

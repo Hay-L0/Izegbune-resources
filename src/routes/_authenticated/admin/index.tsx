@@ -8,7 +8,6 @@ import {
   Mail,
   AlertTriangle,
   Tags,
-  FileText,
   CheckCircle2,
   XCircle,
   Clock,
@@ -34,6 +33,8 @@ import {
 } from "recharts";
 import { supabase } from "@/lib/supabase/client";
 import { PageHeader } from "@/components/admin/AdminShell";
+import { AnimatedNumber } from "@/components/ui/animated-number";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime, humanize } from "@/lib/admin-ui";
 import { cn } from "@/lib/utils";
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
   component: Overview,
 });
 
-const CHART_COLORS = ["#0b3d91", "#2563eb", "#38bdf8", "#f59e0b", "#10b981", "#a855f7", "#ef4444"];
+const CHART_COLORS = ["#0b3d91", "#2563eb", "#38bdf8", "#f59e0b", "#10b981", "#64748b", "#ef4444"];
 
 function Overview() {
   const qc = useQueryClient();
@@ -184,46 +185,47 @@ function Overview() {
   }, [data, categoriesData]);
 
   const cards = [
-    { label: "Products", value: data?.products, icon: Package, to: "/admin/products", tone: "text-blue-600 bg-blue-500/10" },
-    { label: "Categories", value: data?.categories, icon: Tags, to: "/admin/categories", tone: "text-sky-600 bg-sky-500/10" },
-    { label: "Pending Quotes", value: data?.pendingQuotes, icon: Clock, to: "/admin/quotes", tone: "text-amber-600 bg-amber-500/10" },
-    { label: "Approved Quotes", value: data?.approvedQuotes, icon: CheckCircle2, to: "/admin/quotes", tone: "text-emerald-600 bg-emerald-500/10" },
-    { label: "Rejected Quotes", value: data?.rejectedQuotes, icon: XCircle, to: "/admin/quotes", tone: "text-red-600 bg-red-500/10" },
-    { label: "Total Orders", value: data?.orders, icon: ClipboardList, to: "/admin/orders", tone: "text-indigo-600 bg-indigo-500/10" },
-    { label: "Pending Orders", value: data?.pendingOrders, icon: Clock, to: "/admin/orders", tone: "text-amber-600 bg-amber-500/10" },
-    { label: "Completed Orders", value: data?.completedOrders, icon: CheckCircle2, to: "/admin/orders", tone: "text-emerald-600 bg-emerald-500/10" },
-    { label: "Inventory Items", value: data?.inventoryItems, icon: Boxes, to: "/admin/inventory", tone: "text-cyan-600 bg-cyan-500/10" },
-    { label: "Low Stock", value: data?.lowStock, icon: AlertTriangle, to: "/admin/inventory", tone: "text-red-600 bg-red-500/10" },
-    { label: "New Messages", value: data?.newMessages, icon: MessageSquare, to: "/admin/messages", tone: "text-purple-600 bg-purple-500/10" },
-    { label: "Subscribers", value: data?.subscribers, icon: Mail, to: "/admin/newsletter", tone: "text-teal-600 bg-teal-500/10" },
-    { label: "Customers", value: data?.customers, icon: Users, to: "/admin/users", tone: "text-fuchsia-600 bg-fuchsia-500/10" },
+    { label: "Products", value: data?.products, icon: Package, to: "/admin/products", tone: "text-info-foreground bg-info-surface" },
+    { label: "Categories", value: data?.categories, icon: Tags, to: "/admin/categories", tone: "text-info-foreground bg-info-surface" },
+    { label: "Pending Quotes", value: data?.pendingQuotes, icon: Clock, to: "/admin/quotes", tone: "text-warning-foreground bg-warning-surface" },
+    { label: "Approved Quotes", value: data?.approvedQuotes, icon: CheckCircle2, to: "/admin/quotes", tone: "text-success-foreground bg-success-surface" },
+    { label: "Rejected Quotes", value: data?.rejectedQuotes, icon: XCircle, to: "/admin/quotes", tone: "text-danger-foreground bg-danger-surface" },
+    { label: "Total Orders", value: data?.orders, icon: ClipboardList, to: "/admin/orders", tone: "text-info-foreground bg-info-surface" },
+    { label: "Pending Orders", value: data?.pendingOrders, icon: Clock, to: "/admin/orders", tone: "text-warning-foreground bg-warning-surface" },
+    { label: "Completed Orders", value: data?.completedOrders, icon: CheckCircle2, to: "/admin/orders", tone: "text-success-foreground bg-success-surface" },
+    { label: "Inventory Items", value: data?.inventoryItems, icon: Boxes, to: "/admin/inventory", tone: "text-info-foreground bg-info-surface" },
+    { label: "Low Stock", value: data?.lowStock, icon: AlertTriangle, to: "/admin/inventory", tone: "text-danger-foreground bg-danger-surface" },
+    { label: "New Messages", value: data?.newMessages, icon: MessageSquare, to: "/admin/messages", tone: "text-info-foreground bg-info-surface" },
+    { label: "Subscribers", value: data?.subscribers, icon: Mail, to: "/admin/newsletter", tone: "text-success-foreground bg-success-surface" },
+    { label: "Customers", value: data?.customers, icon: Users, to: "/admin/users", tone: "text-foreground bg-muted" },
   ] as const;
 
   return (
     <div>
       <PageHeader
         title="Dashboard Overview"
-        description="Your business command center — quotes, orders, inventory and activity at a glance."
+        description="Operational snapshot across quotes, orders, catalogue inventory and incoming activity."
       />
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {cards.map((c, i) => (
+        {cards.map((c) => (
           <Link
             key={c.label}
             to={c.to}
-            style={{ animationDelay: `${i * 40}ms` }}
-            className="group animate-in fade-in slide-in-from-bottom-2 rounded-2xl border border-border bg-card p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-accent/40"
+            className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-brand-steel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <div className={cn("mb-3 flex size-10 items-center justify-center rounded-xl transition-transform group-hover:scale-110", c.tone)}>
-              <c.icon className="size-5" />
+            <div className={cn("mb-3 flex size-9 items-center justify-center rounded-lg", c.tone)}>
+              <c.icon className="size-4" aria-hidden />
             </div>
             {isLoading ? (
               <Skeleton className="h-7 w-12" />
             ) : (
-              <p className="text-2xl font-bold text-primary">{c.value ?? 0}</p>
+              <p className="font-display text-2xl font-extrabold tabular-nums text-primary">
+                <AnimatedNumber value={c.value ?? 0} />
+              </p>
             )}
-            <p className="text-xs text-muted-foreground">{c.label}</p>
+            <p className="mt-0.5 text-xs font-medium text-muted-foreground">{c.label}</p>
           </Link>
         ))}
       </div>
@@ -235,7 +237,7 @@ function Overview() {
             <AreaChart data={quoteTrend}>
               <defs>
                 <linearGradient id="qg" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0b3d91" stopOpacity={0.4} />
+                  <stop offset="0%" stopColor="#0b3d91" stopOpacity={0.35} />
                   <stop offset="100%" stopColor="#0b3d91" stopOpacity={0} />
                 </linearGradient>
               </defs>
@@ -255,7 +257,7 @@ function Overview() {
               <XAxis dataKey="status" tick={{ fontSize: 10 }} />
               <YAxis allowDecimals={false} tick={{ fontSize: 10 }} width={24} />
               <Tooltip />
-              <Bar dataKey="count" radius={[6, 6, 0, 0]} fill="#2563eb" />
+              <Bar dataKey="count" radius={[4, 4, 0, 0]} fill="#2563eb" />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -277,7 +279,7 @@ function Overview() {
           <ResponsiveContainer width="100%" height={240}>
             <BarChart
               data={[
-                { name: "Healthy", value: (data?.inventoryItems ?? 0) - (data?.lowStock ?? 0) },
+                { name: "Healthy", value: Math.max(0, (data?.inventoryItems ?? 0) - (data?.lowStock ?? 0)) },
                 { name: "Low Stock", value: data?.lowStock ?? 0 },
               ]}
             >
@@ -285,7 +287,7 @@ function Overview() {
               <XAxis dataKey="name" tick={{ fontSize: 11 }} />
               <YAxis allowDecimals={false} tick={{ fontSize: 10 }} width={24} />
               <Tooltip />
-              <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+              <Bar dataKey="value" radius={[4, 4, 0, 0]}>
                 <Cell fill="#10b981" />
                 <Cell fill="#ef4444" />
               </Bar>
@@ -296,20 +298,20 @@ function Overview() {
 
       {/* Activity + Notifications */}
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <div className="mb-4 flex items-center gap-2">
-            <Activity className="size-4 text-accent" />
-            <h2 className="font-semibold text-primary">Recent Activity</h2>
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+            <Activity className="size-4 text-brand-steel" aria-hidden />
+            <h2 className="font-display text-sm font-bold text-primary">Recent Activity</h2>
           </div>
-          <ul className="space-y-3">
+          <ul className="divide-y divide-border">
             {(activity ?? []).length === 0 && (
-              <li className="text-sm text-muted-foreground">No activity yet.</li>
+              <li className="py-4 text-sm text-muted-foreground">No activity recorded yet.</li>
             )}
             {(activity ?? []).map((a) => (
-              <li key={a.id} className="flex items-start gap-3 text-sm">
-                <span className="mt-1 size-2 shrink-0 rounded-full bg-accent" />
-                <div>
-                  <p className="font-medium">{a.description || humanize(a.action)}</p>
+              <li key={a.id} className="flex items-start gap-3 py-2.5 text-sm">
+                <Activity className="mt-1 size-3.5 shrink-0 text-brand-steel" aria-hidden />
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">{a.description || humanize(a.action)}</p>
                   <p className="text-xs text-muted-foreground">
                     {a.actor_name ? `${a.actor_name} · ` : ""}
                     {formatDateTime(a.created_at)}
@@ -320,15 +322,16 @@ function Overview() {
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
             <div className="flex items-center gap-2">
-              <Bell className="size-4 text-accent" />
-              <h2 className="font-semibold text-primary">Notifications</h2>
+              <Bell className="size-4 text-brand-steel" aria-hidden />
+              <h2 className="font-display text-sm font-bold text-primary">Notifications</h2>
             </div>
             {(notifications ?? []).some((n) => !n.is_read) && (
               <button
-                className="text-xs font-medium text-accent hover:underline"
+                type="button"
+                className="cursor-pointer text-xs font-semibold text-brand-steel hover:text-brand hover:underline"
                 onClick={async () => {
                   await supabase
                     .from("notifications")
@@ -343,7 +346,7 @@ function Overview() {
           </div>
           <ul className="space-y-2">
             {(notifications ?? []).length === 0 && (
-              <li className="text-sm text-muted-foreground">No notifications.</li>
+              <li className="py-4 text-sm text-muted-foreground">No notifications.</li>
             )}
             {(notifications ?? []).map((n) => (
               <li
@@ -352,20 +355,18 @@ function Overview() {
                   "rounded-lg border p-3 text-sm transition-colors",
                   n.is_read
                     ? "border-border bg-card"
-                    : "border-accent/30 bg-accent/5",
+                    : "border-info-border bg-info-surface/40",
                 )}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-medium">{n.title}</p>
-                    {n.body && <p className="text-xs text-muted-foreground">{n.body}</p>}
+                    <p className="font-medium text-foreground">{n.title}</p>
+                    {n.body && <p className="mt-0.5 text-xs text-muted-foreground">{n.body}</p>}
                     <p className="mt-1 text-[11px] text-muted-foreground">
                       {formatDateTime(n.created_at)}
                     </p>
                   </div>
-                  {!n.is_read && (
-                    <span className="mt-1 size-2 shrink-0 rounded-full bg-accent" />
-                  )}
+                  {!n.is_read && <Badge variant="info">Unread</Badge>}
                 </div>
               </li>
             ))}
@@ -386,10 +387,10 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-      <div className="mb-4 flex items-center gap-2">
-        <Icon className="size-4 text-accent" />
-        <h2 className="font-semibold text-primary">{title}</h2>
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+        <Icon className="size-4 text-brand-steel" aria-hidden />
+        <h2 className="font-display text-sm font-bold text-primary">{title}</h2>
       </div>
       {children}
     </div>

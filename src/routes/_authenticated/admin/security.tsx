@@ -90,7 +90,7 @@ function SecurityAdmin() {
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+        <section className="rounded-xl border border-border bg-card p-6">
           <div className="mb-4 flex items-center gap-2">
             <KeyRound className="size-5 text-primary" />
             <h2 className="text-sm font-bold text-primary">Change Password</h2>
@@ -137,7 +137,7 @@ function SecurityAdmin() {
         </section>
 
         <div className="grid content-start gap-6">
-          <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <section className="rounded-xl border border-border bg-card p-6">
             <div className="mb-2 flex items-center gap-2">
               <Mail className="size-5 text-primary" />
               <h2 className="text-sm font-bold text-primary">Password reset email</h2>
@@ -157,7 +157,7 @@ function SecurityAdmin() {
             </Button>
           </section>
 
-          <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <section className="rounded-xl border border-border bg-card p-6">
             <div className="mb-2 flex items-center gap-2">
               <ShieldCheck className="size-5 text-primary" />
               <h2 className="text-sm font-bold text-primary">Account security tips</h2>

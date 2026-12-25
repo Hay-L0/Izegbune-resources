@@ -271,8 +271,7 @@ export function ProductsNavDropdown({ clear }: Props) {
               <Link
                 ref={setItemRef(footerProductLinks.length + 1)}
                 role="menuitem"
-                to="/"
-                hash="contact"
+                to="/quote"
                 onClick={() => closeMenu(false)}
                 className="flex min-h-9 items-center justify-between gap-2 rounded-sm px-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >

@@ -56,10 +56,10 @@ function SettingsAdmin() {
         title="Settings"
         description="Manage site content such as the founder photo."
       />
-      <div className="max-w-md rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h2 className="text-sm font-bold text-primary">Founder / Owner Photo</h2>
+      <div className="max-w-md rounded-xl border border-border bg-card p-6">
+        <h2 className="font-display text-sm font-bold text-primary">Founder / Owner Photo</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Shown in the About section on the homepage.
+          Shown in the Founder Introduction section and About Us page.
         </p>
         <div className="mt-4 flex items-center gap-4">
           <div className="size-24 shrink-0 overflow-hidden rounded-xl border border-border bg-secondary">

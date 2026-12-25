@@ -81,7 +81,7 @@ function TermsPage() {
       <LegalSection heading="7. Contact">
         <p>
           Questions about these terms? Contact us at{" "}
-          <a className="text-accent underline" href={`mailto:${siteConfig.email}`}>
+          <a className="font-medium text-brand-steel underline hover:text-brand" href={`mailto:${siteConfig.email}`}>
             {siteConfig.email}
           </a>{" "}
           or {siteConfig.phone}.

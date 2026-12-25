@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { ProductImage } from "@/components/site/ProductImage";
 import { cn } from "@/lib/utils";
 
@@ -9,8 +10,19 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
 
   return (
     <div>
-      <div className="aspect-square overflow-hidden rounded-sm border border-alloy/50 bg-white sm:aspect-[4/3] lg:aspect-square">
-        <ProductImage src={current} alt={name} eager className="object-contain" />
+      <div className="relative aspect-square overflow-hidden rounded-sm border border-border bg-white sm:aspect-[4/3] lg:aspect-square">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={current ?? "fallback"}
+            initial={{ opacity: 0.65 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0.65 }}
+            transition={{ duration: 0.18 }}
+            className="size-full"
+          >
+            <ProductImage src={current} alt={name} eager className="object-contain" />
+          </motion.div>
+        </AnimatePresence>
       </div>
       {list.length > 1 && (
         <ul className="mt-3 grid grid-cols-5 gap-2 sm:gap-3" aria-label="Product images">

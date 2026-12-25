@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, ChevronRight, MessageCircle, MessageSquareText } from "lucide-react";
+import { ArrowLeft, Check, FileSpreadsheet, MessageCircle, MessageSquareText } from "lucide-react";
 import type { ProductCardData } from "@/lib/catalog.functions";
 import { siteConfig, whatsappLink } from "@/lib/site-config";
 import {
@@ -11,6 +11,16 @@ import {
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { ProductGallery } from "@/components/catalog/ProductGallery";
 import { QuoteDialog, type QuoteProduct } from "@/components/catalog/QuoteDialog";
+import { AnimatedButton } from "@/components/ui/animated-button";
+import { CopyButton } from "@/components/ui/copy-button";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 
 const isAbsolute = (url: string | null | undefined): url is string =>
   !!url && /^https?:\/\//i.test(url);
@@ -120,39 +130,37 @@ function ProductPage() {
   return (
     <>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-        <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ink/70">
-          <ol className="flex flex-wrap items-center gap-1.5">
-            <li>
-              <Link to="/" className="hover:text-brand">
-                Home
-              </Link>
-            </li>
-            <ChevronRight className="size-3.5" aria-hidden />
-            <li>
-              <Link to="/products" className="hover:text-brand">
-                Products
-              </Link>
-            </li>
+        <Breadcrumb className="mb-6">
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link to="/">Home</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link to="/products">Products</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
             {category && (
               <>
-                <ChevronRight className="size-3.5" aria-hidden />
-                <li>
-                  <Link
-                    to="/products"
-                    search={{ category: category.slug }}
-                    className="hover:text-brand"
-                  >
-                    {category.name}
-                  </Link>
-                </li>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbLink asChild>
+                    <Link to="/products" search={{ category: category.slug }}>
+                      {category.name}
+                    </Link>
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
               </>
             )}
-            <ChevronRight className="size-3.5" aria-hidden />
-            <li aria-current="page" className="font-medium text-ink">
-              {product.name}
-            </li>
-          </ol>
-        </nav>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>{product.name}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
 
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
           <ProductGallery key={product.id} images={images} name={product.name} />
@@ -172,21 +180,33 @@ function ProductPage() {
             </h1>
             {intro && <p className="mt-4 text-lg leading-relaxed text-ink/75">{intro}</p>}
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <button
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <AnimatedButton
                 type="button"
+                variant="brand"
+                size="lg"
                 onClick={() => setQuoteOpen(true)}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-brand px-7 text-base font-semibold text-white transition-colors hover:bg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel focus-visible:ring-offset-2"
+                className="h-12 rounded-sm px-7 text-base"
               >
-                <MessageSquareText className="size-4" aria-hidden /> Request a Quote
-              </button>
+                <MessageSquareText className="size-4" aria-hidden />
+                <span>Quick Quote</span>
+              </AnimatedButton>
+              <Link
+                to="/quote"
+                search={{ product: product.id }}
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-sm border border-border-strong bg-surface px-6 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <FileSpreadsheet className="size-4 text-brand-steel" aria-hidden />
+                <span>Full Quotation Form</span>
+              </Link>
               <a
                 href={whatsappLink(`Hello IZEMS, I'd like a quote for ${product.name}.`)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-ink/30 px-7 text-base font-semibold text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel focus-visible:ring-offset-2"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-sm border border-border-strong bg-surface px-6 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <MessageCircle className="size-4" aria-hidden /> WhatsApp Inquiry
+                <MessageCircle className="size-4 text-whatsapp" aria-hidden />
+                <span>WhatsApp</span>
               </a>
             </div>
             <Link
@@ -202,16 +222,30 @@ function ProductPage() {
                 <h2 id="specs-heading" className="font-display text-xl font-bold text-ink">
                   Specifications
                 </h2>
-                <dl className="mt-4 border-t border-alloy/50">
-                  {specs.map((s) => (
-                    <div
-                      key={s.label}
-                      className="grid grid-cols-[9rem_1fr] gap-4 border-b border-alloy/50 py-3 text-sm sm:grid-cols-[11rem_1fr]"
-                    >
-                      <dt className="font-medium text-ink/70">{s.label}</dt>
-                      <dd className="break-words font-semibold text-ink">{s.value}</dd>
-                    </div>
-                  ))}
+                <dl className="mt-4 border-t border-border">
+                  {specs.map((s) => {
+                    const copyable = s.label === "SKU" || s.label === "Product code";
+                    return (
+                      <div
+                        key={s.label}
+                        className="grid grid-cols-[9rem_1fr] items-center gap-4 border-b border-border py-3 text-sm sm:grid-cols-[11rem_1fr]"
+                      >
+                        <dt className="font-medium text-muted-foreground">{s.label}</dt>
+                        <dd className="flex min-w-0 items-center justify-between gap-2 break-words font-semibold text-ink">
+                          <span className={copyable ? "font-mono tabular-nums" : undefined}>
+                            {s.value}
+                          </span>
+                          {copyable && (
+                            <CopyButton
+                              value={s.value}
+                              label={`Copy ${s.label.toLowerCase()}`}
+                              surface="light"
+                            />
+                          )}
+                        </dd>
+                      </div>
+                    );
+                  })}
                 </dl>
               </section>
             )}
@@ -219,7 +253,7 @@ function ProductPage() {
         </div>
 
         {(longDescription || product.applications.length > 0) && (
-          <div className="mt-14 grid gap-10 border-t border-alloy/50 pt-10 lg:grid-cols-2 lg:gap-14">
+          <div className="mt-14 grid gap-10 border-t border-border pt-10 lg:grid-cols-2 lg:gap-14">
             {longDescription && (
               <section aria-labelledby="desc-heading">
                 <h2 id="desc-heading" className="font-display text-xl font-bold text-ink">
@@ -235,10 +269,14 @@ function ProductPage() {
                 <h2 id="apps-heading" className="font-display text-xl font-bold text-ink">
                   Typical applications
                 </h2>
-                <ul className="mt-4 grid gap-2 text-base text-ink/75 sm:grid-cols-2">
+                <ul className="mt-4 grid gap-x-6 sm:grid-cols-2">
                   {product.applications.map((a) => (
-                    <li key={a} className="border-l-2 border-steel pl-3">
-                      {a}
+                    <li
+                      key={a}
+                      className="flex items-start gap-2 border-b border-border py-2.5 text-sm text-ink/85 sm:text-base"
+                    >
+                      <Check className="mt-1 size-4 shrink-0 text-brand-steel" aria-hidden />
+                      <span>{a}</span>
                     </li>
                   ))}
                 </ul>

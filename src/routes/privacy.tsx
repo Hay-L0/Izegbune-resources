@@ -78,7 +78,7 @@ function PrivacyPage() {
       <LegalSection heading="6. Contact Us">
         <p>
           For any privacy questions, contact us at{" "}
-          <a className="text-accent underline" href={`mailto:${siteConfig.email}`}>
+          <a className="font-medium text-brand-steel underline hover:text-brand" href={`mailto:${siteConfig.email}`}>
             {siteConfig.email}
           </a>{" "}
           or {siteConfig.phone}. Our office is located at {siteConfig.address}.

@@ -2,12 +2,22 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Pencil, Trash2, Plus } from "lucide-react";
+import { Pencil, Trash2, Plus, Tags } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { PageHeader } from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/states";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -97,43 +107,55 @@ function CategoriesAdmin() {
           </Button>
         }
       />
-      <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
-        <table className="w-full min-w-[560px] text-sm">
-          <thead className="border-b border-border bg-secondary/50 text-left text-muted-foreground">
-            <tr>
-              <th className="p-3 font-semibold">Name</th>
-              <th className="p-3 font-semibold">Slug</th>
-              <th className="p-3 font-semibold">Order</th>
-              <th className="p-3 text-right font-semibold">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading && (
-              <tr>
-                <td colSpan={4} className="p-6 text-center text-muted-foreground">
-                  Loading…
-                </td>
-              </tr>
-            )}
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <Table className="min-w-[560px]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Name</TableHead>
+              <TableHead>Slug</TableHead>
+              <TableHead>Order</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading &&
+              Array.from({ length: 4 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell colSpan={4}>
+                    <Skeleton className="h-6 w-full" />
+                  </TableCell>
+                </TableRow>
+              ))}
             {data?.map((c) => (
-              <tr key={c.id} className="border-b border-border last:border-0">
-                <td className="p-3 font-medium text-primary">{c.name}</td>
-                <td className="p-3 text-muted-foreground">{c.slug}</td>
-                <td className="p-3 text-muted-foreground">{c.sort_order}</td>
-                <td className="p-3">
-                  <div className="flex justify-end gap-2">
-                    <Button size="icon" variant="ghost" onClick={() => setEditing(c)}>
+              <TableRow key={c.id}>
+                <TableCell className="font-medium text-primary">{c.name}</TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">{c.slug}</TableCell>
+                <TableCell className="text-muted-foreground">{c.sort_order}</TableCell>
+                <TableCell>
+                  <div className="flex justify-end gap-1">
+                    <Button size="icon" variant="ghost" onClick={() => setEditing(c)} aria-label="Edit category">
                       <Pencil className="size-4" />
                     </Button>
-                    <Button size="icon" variant="ghost" onClick={() => setDeleting(c)}>
+                    <Button size="icon" variant="ghost" onClick={() => setDeleting(c)} aria-label="Delete category">
                       <Trash2 className="size-4 text-destructive" />
                     </Button>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+            {!isLoading && data?.length === 0 && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={4} className="p-6">
+                  <EmptyState
+                    icon={Tags}
+                    title="No categories yet"
+                    description="Create categories to organise the steel and building materials catalogue."
+                  />
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       {editing && (

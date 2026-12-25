@@ -1,219 +1,169 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
-import { createScope, createTimeline, stagger } from "animejs";
-import heroPipes from "@/assets/hero-pipes.jpg";
+import { ArrowRight, ArrowUpRight, Phone } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import gsap from "gsap";
+import heroCampaignWide from "@/assets/images/hero_steel_campaign_wide_1798203665897.jpg";
 import heroSheets from "@/assets/images/hero_steel_sheets_1798145245957.jpg";
 import heroBeams from "@/assets/images/hero_structural_beams_1798145246614.jpg";
 import heroBars from "@/assets/images/hero_steel_bars_1798145247707.jpg";
-import { footerProductLinks, siteConfig } from "@/lib/site-config";
-import { Button } from "@/components/ui/button";
-import { HeroStructuralAssembly } from "@/components/home/HeroStructuralAssembly";
+import heroPipes from "@/assets/hero-pipes.jpg";
+import { claims, resolveClaim } from "@/lib/company-claims";
+import { siteConfig } from "@/lib/site-config";
+import type { HomeRangeKey } from "@/lib/home-media";
+import { SteelProfileMark } from "@/components/home/IndustrialGeometry";
 import { cn } from "@/lib/utils";
 
-type RangeKey = (typeof footerProductLinks)[number]["q"];
+type HeroRangeKey = "overview" | HomeRangeKey;
 
-type RangeVisual = {
-  q: RangeKey;
+type HeroSpectrumSlide = {
+  key: HeroRangeKey;
+  shortLabel: string;
   label: string;
   caption: string;
   image: string;
   alt: string;
   position: string;
+  query?: HomeRangeKey;
 };
 
-const RANGE_VISUALS: readonly RangeVisual[] = [
+const structuralCaption =
+  resolveClaim(claims.heroStructural)?.text ?? "H-beams, U-channels and angle iron.";
+
+const SPECTRUM_SLIDES: readonly HeroSpectrumSlide[] = [
   {
-    q: "pipe",
-    label: "Steel Pipes",
-    caption: "Round, square & hollow pipe sections",
-    image: heroPipes,
-    alt: "Stacked round steel pipes and square hollow sections inside a warehouse",
-    position: "center 55%",
-  },
-  {
-    q: "sheet",
-    label: "Steel Sheets & Plates",
-    caption: "Flat plates, galvanized & chequered sheets",
-    image: heroSheets,
-    alt: "Neatly stacked galvanized steel sheets, flat plates and chequered plates on timber skids",
-    position: "center 52%",
-  },
-  {
-    q: "beam",
-    label: "Structural Steel",
-    caption: "H-beams, U-channels & structural sections",
-    image: heroBeams,
-    alt: "Parallel stacks of hot-rolled structural steel H-beams and channels inside a steel warehouse",
+    key: "overview",
+    shortLabel: "Overview",
+    label: "Core supply range",
+    caption: "Steel pipes, hollow tubes, sheets, beams and rods stocked for project supply.",
+    image: heroCampaignWide,
+    alt: "Skylit steel distribution warehouse stacked with structural H-beams, round pipes and steel sheets",
     position: "center 48%",
   },
   {
-    q: "rod",
-    label: "Rods & Bars",
-    caption: "Square bars, round rods & reinforcement steel",
-    image: heroBars,
-    alt: "Strapped bundles of square steel bars, round rods and reinforcement rebar on racking",
+    key: "pipe",
+    shortLabel: "Pipes",
+    label: "Steel Pipes",
+    caption: "Round, square, galvanized, seamless and hollow pipe sections.",
+    image: heroPipes,
+    alt: "Stacked round steel pipes and square hollow sections inside a warehouse",
     position: "center 55%",
+    query: "pipe",
+  },
+  {
+    key: "sheet",
+    shortLabel: "Sheets",
+    label: "Steel Sheets & Plates",
+    caption: "Flat plates, galvanized sheets and chequered plate stock.",
+    image: heroSheets,
+    alt: "Stacked galvanized steel sheets, flat plates and chequered plates on timber skids",
+    position: "center 52%",
+    query: "sheet",
+  },
+  {
+    key: "beam",
+    shortLabel: "Beams",
+    label: "Structural Steel",
+    caption: structuralCaption,
+    image: heroBeams,
+    alt: "Parallel stacks of hot-rolled structural steel H-beams and channels",
+    position: "center 48%",
+    query: "beam",
+  },
+  {
+    key: "rod",
+    shortLabel: "Bars",
+    label: "Rods & Bars",
+    caption: "Square rods, round bars and reinforcement steel for construction.",
+    image: heroBars,
+    alt: "Strapped bundles of square bars, round rods and reinforcement steel",
+    position: "center 55%",
+    query: "rod",
   },
 ];
 
+/**
+ * Chromatic Industrial Hero:
+ * Asymmetric 12-column colour-field split integrating smoothly beneath `SiteHeader`.
+ * - Left colour block (`izems-chromatic-cobalt`): Expressive royal-navy-to-steel gradient
+ *   holding identity, editorial headline, positioning, primary CTAs, and an interactive
+ *   5-mode spectrum strip.
+ * - Right visual pane: Full-bleed edge architectural steel photography bathed in a
+ *   controlled cobalt colour field, switching smoothly via horizontal slice wipes.
+ * - Entrance choreography via GSAP architectural plane unveil (`prefers-reduced-motion` safe).
+ */
 export function HeroSlider() {
   const heroRef = useRef<HTMLElement>(null);
-  const [activeKey, setActiveKey] = useState<RangeKey>("pipe");
-  const activeVisual = RANGE_VISUALS.find((item) => item.q === activeKey) ?? RANGE_VISUALS[0];
+  const [activeKey, setActiveKey] = useState<HeroRangeKey>("overview");
+  const tabId = useId();
 
-  // Structural-assembly entrance timeline (Anime.js scoped lifecycle).
-  // Respects prefers-reduced-motion and simplifies motion on smaller screens.
+  const activeIndex = Math.max(
+    0,
+    SPECTRUM_SLIDES.findIndex((s) => s.key === activeKey),
+  );
+  const activeSlide = SPECTRUM_SLIDES[activeIndex];
+
   useEffect(() => {
     const root = heroRef.current;
     if (!root) return;
 
-    const scope = createScope({
-      root,
-      mediaQueries: {
-        reduceMotion: "(prefers-reduced-motion: reduce)",
+    const mm = gsap.matchMedia();
+    mm.add(
+      {
+        motionOk: "(prefers-reduced-motion: no-preference)",
         isDesktop: "(min-width: 1024px)",
       },
-    }).add((self) => {
-      if (self?.matches?.reduceMotion) return;
-      const isDesktop = Boolean(self?.matches?.isDesktop);
+      (context) => {
+        const { motionOk, isDesktop } = context.conditions ?? {};
+        if (!motionOk) return;
 
-      const tl = createTimeline({
-        defaults: {
-          ease: "outExpo",
-          duration: isDesktop ? 760 : 520,
-        },
-      });
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            defaults: { ease: "power3.out", duration: isDesktop ? 0.72 : 0.54 },
+          });
 
-      // Stage 1: Structural datum frame aligns along flange & web axes
-      tl.add(
-        '[data-beam="flange-top"]',
-        {
-          scaleX: [0, 1],
-          opacity: [0, 1],
-          duration: 680,
-        },
-        0,
-      )
-        .add(
-          '[data-beam="web-seam"]',
-          {
-            scaleY: [0, 1],
-            opacity: [0, 1],
-            duration: 720,
-          },
-          60,
-        )
-        .add(
-          '[data-beam="grid-h"]',
-          {
-            scaleX: [0, 1],
-            opacity: [0, 1],
-            delay: stagger(90),
-            duration: 640,
-          },
-          100,
-        )
-        .add(
-          '[data-beam="grid-v"]',
-          {
-            scaleY: [0, 1],
-            opacity: [0, 1],
-            duration: 600,
-          },
-          140,
-        )
-        .add(
-          '[data-beam="flange-mid"]',
-          {
-            scaleX: [0, 1],
-            opacity: [0, 1],
-            duration: 500,
-          },
-          220,
-        )
-        .add(
-          '[data-beam="section-mark"], [data-beam="tick"]',
-          {
-            opacity: [0, 1],
-            translateY: [isDesktop ? 8 : 4, 0],
-            delay: stagger(70),
-            duration: 480,
-          },
-          260,
-        )
-        // Stage 2: Industrial focal photograph settles into structural bay
-        .add(
-          '[data-hero="media-frame"]',
-          {
-            opacity: [0.65, 1],
-            scale: [isDesktop ? 1.04 : 1.02, 1],
-            duration: isDesktop ? 980 : 620,
-            ease: "outQuart",
-          },
-          40,
-        )
-        // Stage 3: Editorial messaging & actions lock into alignment
-        .add(
-          '[data-hero="copy"]',
-          {
-            opacity: [0, 1],
-            translateY: [isDesktop ? 18 : 10, 0],
-            delay: stagger(75),
-            duration: isDesktop ? 640 : 460,
-          },
-          110,
-        )
-        .add(
-          '[data-beam="flange-accent"]',
-          {
-            scaleX: [0, 1],
-            duration: 580,
-          },
-          320,
-        )
-        .add(
-          '[data-hero="datum-item"]',
-          {
-            opacity: [0, 1],
-            translateY: [isDesktop ? 10 : 6, 0],
-            delay: stagger(55),
-            duration: 480,
-          },
-          280,
-        );
-    });
+          tl.from('[data-hero="colour-plane"]', {
+            clipPath: isDesktop ? "inset(0 100% 0 0)" : "inset(0 0 18% 0)",
+            opacity: 0.75,
+            duration: isDesktop ? 0.8 : 0.58,
+            ease: "power4.out",
+          })
+            .from(
+              '[data-hero="media-plane"]',
+              {
+                clipPath: isDesktop ? "inset(0 0 0 10%)" : "inset(8% 0 0 0)",
+                opacity: 0.35,
+                duration: isDesktop ? 0.86 : 0.62,
+                ease: "power3.out",
+              },
+              0.08,
+            )
+            .from(
+              '[data-hero="text-step"]',
+              {
+                y: 16,
+                opacity: 0,
+                stagger: 0.075,
+                duration: 0.56,
+              },
+              0.16,
+            )
+            .from(
+              '[data-hero="spectrum-bar"]',
+              {
+                y: 12,
+                opacity: 0,
+                duration: 0.5,
+              },
+              0.36,
+            );
+        }, root);
 
-    return () => {
-      scope.revert();
-    };
-  }, []);
+        return () => ctx.revert();
+      },
+    );
 
-  // Controlled scroll relationship into the following section via GPU CSS var.
-  // Normal page scrolling remains completely uninterrupted.
-  useEffect(() => {
-    const root = heroRef.current;
-    if (!root) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const height = root.offsetHeight || 1;
-      const progress = Math.min(Math.max(window.scrollY / height, 0), 1);
-      root.style.setProperty("--hero-scroll", progress.toFixed(4));
-    };
-
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (frame) cancelAnimationFrame(frame);
-    };
+    return () => mm.revert();
   }, []);
 
   return (
@@ -221,211 +171,216 @@ export function HeroSlider() {
       id="home"
       ref={heroRef}
       aria-label={`${siteConfig.name} steel and building materials`}
-      className="izems-public relative isolate flex flex-col justify-between overflow-x-clip bg-ink text-white lg:min-h-[min(86svh,820px)]"
+      className="izems-public relative overflow-hidden bg-brand-navy-darkest text-white"
     >
-      {/* Structural-assembly drafting lines */}
-      <HeroStructuralAssembly />
-
-      {/* Desktop full-bleed right-side industrial photography stage */}
+      {/* Top gradient scrim solely to guarantee SiteHeader white text legibility across the light-edge photograph */}
       <div
         aria-hidden="true"
-        className="pointer-events-none hidden overflow-hidden border-l border-white/15 bg-gradient-to-br from-brand-navy-deep to-ink lg:absolute lg:inset-y-0 lg:left-1/2 lg:right-0 lg:block"
-      >
-        <div data-hero="media-frame" className="relative size-full will-change-transform">
-          <div className="izems-hero-media relative size-full will-change-transform">
-            {RANGE_VISUALS.map((visual) => {
-              const isActive = visual.q === activeKey;
-              return (
-                <img
-                  key={visual.q}
-                  src={visual.image}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  loading={visual.q === "pipe" ? "eager" : "lazy"}
-                  fetchPriority={visual.q === "pipe" ? "high" : "low"}
-                  decoding={visual.q === "pipe" ? "sync" : "async"}
-                  style={{ objectPosition: visual.position }}
-                  className={cn(
-                    "absolute inset-0 size-full object-cover transition-opacity duration-[550ms] ease-[var(--ease-industrial)] motion-reduce:transition-none",
-                    isActive ? "opacity-100" : "opacity-0",
-                  )}
-                />
-              );
-            })}
-          </div>
-        </div>
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-28 bg-gradient-to-b from-ink/75 via-ink/25 to-transparent"
+      />
 
-        {/* Measured top scrim ensures high contrast behind the overlay header */}
-        <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-ink/85 via-ink/35 to-transparent" />
-        {/* Measured left-edge feather merges photo seamlessly into the web datum */}
-        <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-ink/60 to-transparent" />
-        {/* Quiet bottom scrim grounds the active material label */}
-        <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-ink/85 via-ink/35 to-transparent" />
-
-        {/* Quiet unboxed photograph caption synced to the hovered/focused steel range */}
-        <div className="absolute bottom-24 right-8 text-right xl:right-12">
-          <p className="text-xs font-medium tracking-wide text-white/70">{activeVisual.label}</p>
-          <p className="mt-0.5 text-sm font-medium text-white">{activeVisual.caption}</p>
-        </div>
-      </div>
-
-      {/* Main content container */}
-      <div className="relative z-10 mx-auto grid w-full max-w-7xl flex-1 items-center gap-10 px-4 pb-10 pt-28 sm:px-6 sm:pb-12 sm:pt-32 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:pb-16 lg:pt-32">
-        {/* Left editorial typography column */}
-        <div className="max-w-xl lg:col-span-6 lg:max-w-[34rem] lg:pr-8">
-          <p
-            data-hero="copy"
-            className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium tracking-wide text-brand-sky sm:text-[13px]"
-          >
-            <span>Ikotun, Lagos</span>
-            <span aria-hidden="true" className="text-white/35">
-              ·
-            </span>
-            <span className="text-white/80">{siteConfig.tagline}</span>
-          </p>
-
-          <h1
-            data-hero="copy"
-            className="mt-5 text-balance font-display text-[clamp(2.45rem,5.2vw,4.15rem)] font-extrabold leading-[1.03] tracking-[-0.03em] text-white"
-          >
-            Premium steel,
-            <br />
-            supplied with confidence.
-          </h1>
-
-          <p
-            data-hero="copy"
-            className="mt-5 max-w-[46ch] text-base leading-relaxed text-white/78 sm:text-lg"
-          >
-            Pipes, tubes and structural sections for construction, fabrication and industrial
-            projects.
-          </p>
-
+      <div className="grid min-h-[640px] grid-cols-1 lg:min-h-[680px] lg:h-[min(100svh,880px)] lg:grid-cols-12">
+        {/* LEFT CHROMATIC COLOUR FIELD (5 cols on desktop) */}
+        <div
+          data-hero="colour-plane"
+          className="izems-chromatic-cobalt izems-chromatic-bars relative flex flex-col justify-between px-4 pb-8 pt-24 sm:px-8 sm:pt-28 lg:col-span-6 lg:px-10 lg:pb-10 lg:pt-28 xl:col-span-5 xl:px-14"
+        >
+          {/* Subtle architectural cobalt glow */}
           <div
-            data-hero="copy"
-            className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4"
-          >
-            <Button
-              asChild
-              variant="brand"
-              size="xl"
-              className="w-full whitespace-nowrap px-7 hover:bg-white hover:text-ink focus-visible:ring-white focus-visible:ring-offset-ink sm:w-auto"
-            >
-              <Link to="/products">
-                Explore Products
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            </Button>
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -left-24 size-72 rounded-full bg-brand-steel/25 blur-3xl"
+          />
 
-            <Button
-              asChild
-              variant="outline"
-              size="xl"
-              className="w-full whitespace-nowrap border-white/40 bg-transparent px-7 text-white hover:border-white hover:bg-white hover:text-ink focus-visible:ring-white focus-visible:ring-offset-ink sm:w-auto"
+          <div className="relative z-10 my-auto max-w-xl py-4 lg:py-0">
+            <p
+              data-hero="text-step"
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tracking-[0.04em] text-brand-sky sm:text-[13px]"
             >
-              <Link to="/" hash="contact">
+              <span className="text-white">{siteConfig.name}</span>
+              <span aria-hidden="true" className="text-white/40">
+                ·
+              </span>
+              <span>Ikotun, Lagos</span>
+            </p>
+
+            <h1
+              data-hero="text-step"
+              className="mt-4 text-balance font-display text-[clamp(2.35rem,4.5vw,4.15rem)] font-extrabold leading-[0.98] tracking-[-0.032em] text-white sm:mt-5"
+            >
+              Premium steel,{" "}
+              <span className="font-semibold text-brand-sky">supplied with</span> confidence.
+            </h1>
+
+            <p
+              data-hero="text-step"
+              className="mt-5 max-w-[44ch] text-[15px] leading-relaxed text-white/85 sm:mt-6 sm:text-base lg:text-[17px]"
+            >
+              Steel pipes, hollow tubes, sheets and structural sections supplied for construction,
+              fabrication and industrial projects.
+            </p>
+
+            <div
+              data-hero="text-step"
+              className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center"
+            >
+              <Link
+                to="/products"
+                className="group inline-flex h-12 items-center justify-center gap-2.5 whitespace-nowrap rounded-sm bg-white px-7 text-sm font-bold text-ink shadow-md transition-[color,background-color,transform] duration-[var(--duration-fast)] hover:-translate-y-px hover:bg-brand-sky active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy"
+              >
+                <span>Explore Products</span>
+                <ArrowRight
+                  className="size-4 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </Link>
+
+              <Link
+                to="/"
+                hash="contact"
+                activeOptions={{ exact: true, includeHash: true }}
+                className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-sm border border-brand-sky/45 bg-brand-cta px-7 text-sm font-semibold text-white shadow-sm transition-[color,background-color,border-color,transform] duration-[var(--duration-fast)] hover:-translate-y-px hover:border-brand-sky hover:bg-brand-cta-hover active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy"
+              >
                 Request a Quote
               </Link>
-            </Button>
+
+              <a
+                href={siteConfig.phoneHref}
+                className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-2 text-sm font-medium tabular-nums text-white/85 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky sm:justify-start"
+              >
+                <Phone className="size-4 text-brand-sky" aria-hidden />
+                <span>{siteConfig.phone}</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Interactive Material Range Spectrum Switcher anchored at the base of the colour field */}
+          <div data-hero="spectrum-bar" className="relative z-10 mt-6 border-t border-white/15 pt-4">
+            <div className="mb-2.5 flex items-center justify-between text-[11px] font-medium text-white/70">
+              <span>Inspect product range</span>
+              <span className="font-mono tabular-nums text-brand-sky">
+                0{activeIndex + 1} / 0{SPECTRUM_SLIDES.length}
+              </span>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Preview steel product range"
+              className="grid grid-cols-5 gap-1.5"
+            >
+              {SPECTRUM_SLIDES.map((slide) => {
+                const selected = slide.key === activeKey;
+                return (
+                  <button
+                    key={slide.key}
+                    type="button"
+                    role="tab"
+                    id={`${tabId}-tab-${slide.key}`}
+                    aria-selected={selected}
+                    aria-controls={`${tabId}-stage`}
+                    onClick={() => setActiveKey(slide.key)}
+                    className={cn(
+                      "relative flex min-h-10 cursor-pointer items-center justify-center rounded-sm border px-1.5 text-center text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:text-xs",
+                      selected
+                        ? "border-white/50 bg-white/16 text-white"
+                        : "border-white/12 bg-white/[0.03] text-white/70 hover:border-white/30 hover:text-white",
+                    )}
+                  >
+                    <span className="truncate">{slide.shortLabel}</span>
+                    {selected && (
+                      <motion.span
+                        layoutId="hero-spectrum-active"
+                        aria-hidden="true"
+                        transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                        className="pointer-events-none absolute inset-x-1 -bottom-px h-[2px] bg-brand-sky"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
-        {/* Mobile / tablet framed industrial photograph (desktop uses full-bleed stage) */}
-        <div className="lg:hidden">
-          <div className="overflow-hidden rounded-sm border border-white/15 bg-gradient-to-br from-brand-navy-deep to-ink">
-            <div data-hero="media-frame" className="relative aspect-[4/3] w-full">
-              {RANGE_VISUALS.map((visual) => {
-                const isActive = visual.q === activeKey;
-                return (
-                  <img
-                    key={visual.q}
-                    src={visual.image}
-                    alt={isActive ? visual.alt : ""}
-                    aria-hidden={!isActive}
-                    referrerPolicy="no-referrer"
-                    loading={visual.q === "pipe" ? "eager" : "lazy"}
-                    fetchPriority={visual.q === "pipe" ? "high" : "low"}
-                    decoding={visual.q === "pipe" ? "sync" : "async"}
-                    style={{ objectPosition: visual.position }}
-                    className={cn(
-                      "absolute inset-0 size-full object-cover transition-opacity duration-[450ms] ease-[var(--ease-industrial)] motion-reduce:transition-none",
-                      isActive ? "opacity-100" : "opacity-0",
-                    )}
+        {/* RIGHT CHROMATIC PHOTOGRAPHIC STAGE (7 cols on desktop) */}
+        <div
+          id={`${tabId}-stage`}
+          role="tabpanel"
+          aria-labelledby={`${tabId}-tab-${activeSlide.key}`}
+          data-hero="media-plane"
+          className="relative min-h-[320px] overflow-hidden bg-brand-navy-darkest sm:min-h-[380px] lg:col-span-6 lg:min-h-0 xl:col-span-7"
+        >
+          {/* Chromatic photographic canvas with slice wipe transition */}
+          <AnimatePresence mode="sync" initial={false}>
+            <motion.div
+              key={activeSlide.key}
+              initial={{ opacity: 0, clipPath: "inset(0 0 0 8%)" }}
+              animate={{ opacity: 1, clipPath: "inset(0 0 0 0%)" }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute inset-0"
+            >
+              <img
+                src={activeSlide.image}
+                alt={activeSlide.alt}
+                referrerPolicy="no-referrer"
+                loading={activeSlide.key === "overview" ? "eager" : "lazy"}
+                fetchPriority={activeSlide.key === "overview" ? "high" : "low"}
+                decoding={activeSlide.key === "overview" ? "sync" : "async"}
+                style={{ objectPosition: activeSlide.position }}
+                className="size-full object-cover saturate-[0.88] contrast-[1.06]"
+              />
+              {/* Chromatic brand blue tint + legibility scrim */}
+              <div className="pointer-events-none absolute inset-0 bg-brand-navy/32 mix-blend-multiply" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/30 to-transparent" />
+              <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-24 bg-gradient-to-r from-brand-navy-darkest/55 to-transparent lg:block" />
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Anchored specification caption strip at bottom edge of the photographic stage */}
+          <div className="absolute inset-x-0 bottom-0 z-10 p-5 sm:p-8 lg:p-10">
+            <div className="flex flex-col gap-4 border-t border-white/25 pt-5 sm:flex-row sm:items-end sm:justify-between">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeSlide.key}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex items-start gap-3.5"
+                >
+                  <SteelProfileMark
+                    profile={activeSlide.key}
+                    className="mt-0.5 size-8 text-brand-sky"
                   />
-                );
-              })}
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-ink/85 to-transparent" />
-              <p className="pointer-events-none absolute bottom-3 left-4 right-4 text-xs font-medium text-white/90">
-                <span>{activeVisual.label}</span>
-                <span aria-hidden="true" className="mx-2 text-white/40">
-                  ·
+                  <div>
+                    <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-brand-sky">
+                      {activeSlide.label}
+                    </p>
+                    <p className="mt-1 max-w-[44ch] text-sm font-medium leading-snug text-white sm:text-base">
+                      {activeSlide.caption}
+                    </p>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+
+              <Link
+                to="/products"
+                search={activeSlide.query ? { q: activeSlide.query } : undefined}
+                className="group inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start whitespace-nowrap rounded-sm border border-white/35 bg-ink/60 px-4 text-xs font-semibold text-white backdrop-blur-[4px] transition-colors hover:border-white hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky sm:self-auto sm:text-sm"
+              >
+                <span>
+                  {activeSlide.query
+                    ? `Browse ${activeSlide.label.toLowerCase()}`
+                    : "Open catalogue"}
                 </span>
-                <span className="text-white/75">{activeVisual.caption}</span>
-              </p>
+                <ArrowUpRight
+                  className="size-4 transition-transform duration-[var(--duration-fast)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </Link>
             </div>
           </div>
         </div>
       </div>
-
-      {/* Bottom architectural datum bar: real verified catalogue range links */}
-      <nav
-        aria-label="Steel product ranges"
-        className="relative z-10 border-t border-white/12 bg-brand-navy-darkest/92 backdrop-blur-[2px]"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <ul className="grid grid-cols-2 divide-white/10 lg:grid-cols-4 lg:divide-x">
-            {footerProductLinks.map((item, idx) => {
-              const isSelected = activeKey === item.q;
-              return (
-                <li
-                  key={item.q}
-                  data-hero="datum-item"
-                  className={cn(
-                    "relative",
-                    idx % 2 === 1 && "border-l border-white/10 lg:border-l-0",
-                    idx >= 2 && "border-t border-white/10 lg:border-t-0",
-                  )}
-                >
-                  <Link
-                    to="/products"
-                    search={{ q: item.q }}
-                    onMouseEnter={() => setActiveKey(item.q)}
-                    onFocus={() => setActiveKey(item.q)}
-                    className={cn(
-                      "group relative flex min-h-14 items-center justify-between gap-2 px-3 py-3.5 text-left transition-colors duration-[var(--duration-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-sky sm:px-5 lg:min-h-[68px]",
-                      isSelected ? "text-white" : "text-white/70 hover:text-white",
-                    )}
-                  >
-                    {/* Subtle active indicator rail along top edge */}
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute inset-x-0 top-0 h-[2px] origin-left bg-brand-sky transition-transform duration-[var(--duration-normal)] ease-[var(--ease-industrial)] motion-reduce:transition-none",
-                        isSelected ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100",
-                      )}
-                    />
-                    <span className="flex min-w-0 items-baseline gap-2.5">
-                      <span className="font-mono text-[11px] tabular-nums text-white/45">
-                        0{idx + 1}
-                      </span>
-                      <span className="truncate text-sm font-semibold">{item.label}</span>
-                    </span>
-                    <ArrowRight
-                      className={cn(
-                        "hidden size-3.5 shrink-0 transition-transform duration-[var(--duration-fast)] sm:block",
-                        isSelected
-                          ? "translate-x-0.5 text-brand-sky"
-                          : "text-white/40 group-hover:translate-x-0.5 group-hover:text-white",
-                      )}
-                      aria-hidden
-                    />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </nav>
     </section>
   );
 }

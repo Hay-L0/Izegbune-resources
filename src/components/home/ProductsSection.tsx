@@ -43,7 +43,7 @@ export function ProductsSection({ categories, products }: Props) {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="mx-auto max-w-2xl text-center">
-            <span className="text-sm font-semibold uppercase tracking-wider text-accent">
+            <span className="text-sm font-semibold uppercase tracking-wider text-brand-steel">
               Our Catalogue
             </span>
             <h2 className="heading-underline-center mt-2 text-3xl font-extrabold text-primary sm:text-4xl">
@@ -126,7 +126,7 @@ export function ProductsSection({ categories, products }: Props) {
                         asChild
                         size="sm"
                         variant="outline"
-                        className="border-accent/40 text-accent hover:bg-accent/10 hover:text-accent"
+                        className="border-brand-steel/40 text-brand-steel hover:bg-brand-steel/10 hover:text-brand"
                       >
                         <a
                           href={whatsappLink(
@@ -168,7 +168,7 @@ function CategoryPill({
         "rounded-full px-4 py-2 text-sm font-medium transition-colors",
         active
           ? "bg-primary text-primary-foreground"
-          : "bg-secondary text-foreground/70 hover:bg-accent/10 hover:text-accent",
+          : "bg-secondary text-foreground/70 hover:bg-brand-steel/10 hover:text-brand",
       )}
     >
       {children}

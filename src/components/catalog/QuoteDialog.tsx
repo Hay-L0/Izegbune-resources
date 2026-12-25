@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { getQuoteFormToken, submitQuote } from "@/lib/quotes.functions";
 import { whatsappLink } from "@/lib/site-config";
+import { CopyButton } from "@/components/ui/copy-button";
 import { cn } from "@/lib/utils";
 
 export type QuoteProduct = {
@@ -171,8 +172,14 @@ function QuoteForm({ product, onDone }: { product: QuoteProduct; onDone: () => v
         </DialogTitle>
         <DialogDescription className="mt-3 text-base text-ink/75">
           Thank you. Our team will reply to {values.email.trim()} with pricing and availability for{" "}
-          {product.name}.{reference ? ` Your reference is ${reference}.` : ""}
+          {product.name}.
         </DialogDescription>
+        {reference && (
+          <div className="mx-auto mt-4 inline-flex items-center gap-3 rounded-sm border border-border bg-surface-sunken px-3.5 py-2">
+            <span className="font-mono text-sm font-bold tabular-nums text-ink">{reference}</span>
+            <CopyButton value={reference} label="Copy quote reference" surface="light" />
+          </div>
+        )}
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <a
             href={whatsappLink(

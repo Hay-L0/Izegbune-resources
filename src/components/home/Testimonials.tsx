@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Star } from "lucide-react";
+import { BadgeCheck, Quote, Star } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 
@@ -85,37 +85,89 @@ const testimonials: Testimonial[] = [
   },
 ];
 
-const ROTATE_MS = 6500;
-const RESUME_DELAY_MS = 1800;
+const COUNT = testimonials.length;
+const STEP_RAD = (Math.PI * 2) / COUNT;
+/** Smooth brisk clockwise rotation (~2.8s per testimonial pass, full loop ~22.4s). */
+const ORBIT_SPEED_RAD = 0.28;
+const MOBILE_ROTATE_MS = 3400;
+const RESUME_DELAY_MS = 1600;
+const RING_RADIUS = 21;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+const DEFAULT_RX = 435;
+const DEFAULT_RY = 96;
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 0) return "";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
+}
+
+function normalizeSignedAngle(rad: number): number {
+  let a = rad % (Math.PI * 2);
+  if (a > Math.PI) a -= Math.PI * 2;
+  if (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
 
 /**
- * Customer Feedback (`#testimonials`) — Zero Manual Playback Controls:
- * - Zero visible Play, Pause, Next, Previous buttons or carousel navigation arrows.
- * - Preserves the original luminous `.izems-testimonials` sky-blue radial wash and two-column
- *   editorial positioning on desktop.
- * - Desktop (`lg+`): Cycles automatically; pauses automatically while pointer hovers or
- *   keyboard focus sits inside the reading card and resumes automatically on exit.
- * - Mobile (`<lg`): Distinct touch-swipe horizontal card deck (`touch-pan-y` preserves
- *   vertical page scroll) that autoplays independently, suspends while touching/reading,
- *   and resumes smoothly after touch ends.
+ * Computes continuous clockwise elliptical 3D depth metrics for the coverflow showcase.
+ * Increasing `orbitAngle` advances testimonials smoothly clockwise:
+ *   front spotlight -> left wing -> softly blurred upper-back arc -> right wing -> front spotlight.
+ */
+function computeCoverflowOrbit(index: number, orbitAngle: number, rx: number, ry: number) {
+  const theta = orbitAngle - index * STEP_RAD;
+  const x = Math.round(-rx * Math.sin(theta) * 100) / 100;
+  const y = Math.round(ry * Math.cos(theta) * 100) / 100;
+  const frontness = (1 + Math.cos(theta)) / 2; // 1 = front spotlight, 0 = far back
+  const scale = Math.round((0.64 + 0.36 * Math.pow(frontness, 1.15)) * 1000) / 1000;
+  const opacity = Math.round((0.28 + 0.72 * Math.pow(frontness, 1.35)) * 1000) / 1000;
+  const blurPx = frontness > 0.88 ? 0 : Math.round((1 - frontness) * 1.8 * 100) / 100;
+  const zIndex = Math.round(10 + 30 * frontness);
+  return { x, y, frontness, scale, opacity, blurPx, zIndex };
+}
+
+/**
+ * Customer Testimonials (`#testimonials`):
+ * Combines the original sky-blue coverflow design (pill eyebrow, bold royal-navy
+ * title, spacious rounded white cards with #eef4fc quote badge, 5 gold stars,
+ * hairline divider, cobalt initials badge + verified check, and blurred flanking
+ * background depth — with no dots, no orbit rings, and no center logo) with the
+ * smooth, brisk continuous clockwise orbital rotation.
  */
 export function Testimonials() {
   const [active, setActive] = useState(0);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
   const [direction, setDirection] = useState(1);
-  const [desktopHovered, setDesktopHovered] = useState(false);
-  const [desktopFocused, setDesktopFocused] = useState(false);
   const [mobileTouching, setMobileTouching] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [radii, setRadii] = useState({ rx: DEFAULT_RX, ry: DEFAULT_RY });
+  const [inView, setInView] = useState(true);
 
-  const desktopBarRef = useRef<HTMLDivElement>(null);
-  const mobileBarRef = useRef<HTMLDivElement>(null);
-  const elapsedRef = useRef(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLElement | null)[]>([]);
+  const mobileRingCircleRef = useRef<SVGCircleElement>(null);
+
+  const orbitAngleRef = useRef(0);
+  const currentVelocityRef = useRef(ORBIT_SPEED_RAD);
+  const snapTargetRef = useRef<number | null>(null);
+  const radiiRef = useRef(radii);
+  const hoveredRef = useRef<number | null>(null);
+  const focusedRef = useRef<number | null>(null);
+  const activeRef = useRef(0);
+  const mobileElapsedRef = useRef(0);
   const resumeTimerRef = useRef<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  const n = testimonials.length;
+  radiiRef.current = radii;
+  hoveredRef.current = hoveredIdx;
+  focusedRef.current = focusedIdx;
+
+  const isMobilePaused = mobileTouching || prefersReducedMotion;
   const current = testimonials[active];
-  const isPaused = desktopHovered || desktopFocused || mobileTouching || prefersReducedMotion;
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -132,14 +184,123 @@ export function Testimonials() {
   }, []);
 
   useEffect(() => {
-    const syncBars = (ratio: number) => {
-      const value = `scaleX(${Math.max(0, Math.min(1, ratio))})`;
-      if (desktopBarRef.current) desktopBarRef.current.style.transform = value;
-      if (mobileBarRef.current) mobileBarRef.current.style.transform = value;
+    const section = sectionRef.current;
+    if (!section || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setInView(entry.isIntersecting);
+      },
+      { rootMargin: "160px 0px" },
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const width = stage.clientWidth;
+      const height = stage.clientHeight;
+      if (width <= 0 || height <= 0) return;
+      const nextRx = Math.round(Math.max(220, Math.min(440, (width - 340) / 2)));
+      const nextRy = Math.round(Math.max(72, Math.min(100, height * 0.18)));
+      setRadii((prev) => (prev.rx === nextRx && prev.ry === nextRy ? prev : { rx: nextRx, ry: nextRy }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, []);
+
+  // Desktop continuous clockwise 3D elliptical rotation loop (compositor-driven)
+  useEffect(() => {
+    const applyPositions = (angle: number) => {
+      const { rx, ry } = radiiRef.current;
+      let bestIdx = 0;
+      let bestFrontness = -1;
+
+      for (let i = 0; i < COUNT; i++) {
+        const el = cardRefs.current[i];
+        const m = computeCoverflowOrbit(i, angle, rx, ry);
+        const isHovered = hoveredRef.current === i;
+        const isFocused = focusedRef.current === i;
+        const boost = isHovered || isFocused;
+
+        if (m.frontness > bestFrontness) {
+          bestFrontness = m.frontness;
+          bestIdx = i;
+        }
+
+        if (el) {
+          const finalScale = boost ? Math.max(m.scale, 1) : m.scale;
+          const finalOpacity = boost ? 1 : m.opacity;
+          const finalBlur = boost ? 0 : m.blurPx;
+          const finalZ = boost ? 50 : m.zIndex;
+
+          el.style.transform = `translate3d(calc(-50% + ${m.x}px), calc(-50% + ${m.y}px), 0) scale(${finalScale})`;
+          el.style.opacity = String(finalOpacity);
+          el.style.filter = finalBlur > 0.05 ? `blur(${finalBlur}px)` : "none";
+          el.style.zIndex = String(finalZ);
+        }
+      }
+
+      if (snapTargetRef.current === null && bestIdx !== activeRef.current) {
+        activeRef.current = bestIdx;
+        setActive(bestIdx);
+      }
     };
 
-    if (isPaused) {
-      syncBars(elapsedRef.current / ROTATE_MS);
+    applyPositions(orbitAngleRef.current);
+
+    if (prefersReducedMotion || !inView) return;
+
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const frame = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.08);
+      lastTime = now;
+
+      if (snapTargetRef.current !== null) {
+        const diff = snapTargetRef.current - orbitAngleRef.current;
+        if (Math.abs(diff) < 0.004) {
+          orbitAngleRef.current = snapTargetRef.current;
+          snapTargetRef.current = null;
+          currentVelocityRef.current = 0;
+        } else {
+          orbitAngleRef.current += diff * Math.min(1, dt * 7.5);
+        }
+      } else {
+        const paused = hoveredRef.current !== null || focusedRef.current !== null;
+        const targetVel = paused ? 0 : ORBIT_SPEED_RAD;
+        currentVelocityRef.current +=
+          (targetVel - currentVelocityRef.current) * Math.min(1, dt * 6);
+        orbitAngleRef.current += currentVelocityRef.current * dt;
+      }
+
+      applyPositions(orbitAngleRef.current);
+      rafId = requestAnimationFrame(frame);
+    };
+
+    rafId = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(rafId);
+  }, [prefersReducedMotion, inView, radii, hoveredIdx, focusedIdx]);
+
+  // Mobile brisk clockwise timer sweep around the quote badge
+  useEffect(() => {
+    const syncRing = (ratio: number) => {
+      const clamped = Math.max(0, Math.min(1, ratio));
+      if (mobileRingCircleRef.current) {
+        mobileRingCircleRef.current.style.strokeDashoffset = String(
+          RING_CIRCUMFERENCE * (1 - clamped),
+        );
+      }
+    };
+
+    if (isMobilePaused) {
+      syncRing(prefersReducedMotion ? 1 : mobileElapsedRef.current / MOBILE_ROTATE_MS);
       return;
     }
 
@@ -149,23 +310,25 @@ export function Testimonials() {
     const tick = (now: number) => {
       const dt = Math.min(now - lastTime, 120);
       lastTime = now;
-      elapsedRef.current += dt;
+      mobileElapsedRef.current += dt;
 
-      if (elapsedRef.current >= ROTATE_MS) {
-        elapsedRef.current = 0;
-        syncBars(0);
+      if (mobileElapsedRef.current >= MOBILE_ROTATE_MS) {
+        mobileElapsedRef.current = 0;
+        syncRing(0);
+        const next = (activeRef.current + 1) % COUNT;
+        activeRef.current = next;
         setDirection(1);
-        setActive((prev) => (prev + 1) % n);
+        setActive(next);
         return;
       }
 
-      syncBars(elapsedRef.current / ROTATE_MS);
+      syncRing(mobileElapsedRef.current / MOBILE_ROTATE_MS);
       rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [active, isPaused, n]);
+  }, [active, isMobilePaused, prefersReducedMotion]);
 
   function clearResumeTimer() {
     if (resumeTimerRef.current !== null) {
@@ -174,13 +337,28 @@ export function Testimonials() {
     }
   }
 
+  function focusTestimonial(index: number) {
+    const normalized = ((index % COUNT) + COUNT) % COUNT;
+    activeRef.current = normalized;
+    mobileElapsedRef.current = 0;
+    setDirection(1);
+    setActive(normalized);
+
+    const desiredAngleMod = normalized * STEP_RAD;
+    const delta = normalizeSignedAngle(desiredAngleMod - orbitAngleRef.current);
+    if (prefersReducedMotion) {
+      orbitAngleRef.current += delta;
+      snapTargetRef.current = null;
+    } else {
+      snapTargetRef.current = orbitAngleRef.current + delta;
+    }
+  }
+
   function onMobileTouchStart(e: React.TouchEvent) {
     clearResumeTimer();
     setMobileTouching(true);
     const touch = e.touches[0];
-    if (touch) {
-      touchStartRef.current = { x: touch.clientX, y: touch.clientY };
-    }
+    if (touch) touchStartRef.current = { x: touch.clientX, y: touch.clientY };
   }
 
   function onMobileTouchEnd(e: React.TouchEvent) {
@@ -192,14 +370,10 @@ export function Testimonials() {
       const dx = touch.clientX - start.x;
       const dy = touch.clientY - start.y;
       if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        elapsedRef.current = 0;
-        if (dx < 0) {
-          setDirection(1);
-          setActive((prev) => (prev + 1) % n);
-        } else {
-          setDirection(-1);
-          setActive((prev) => (prev - 1 + n) % n);
-        }
+        const next =
+          dx < 0 ? (activeRef.current + 1) % COUNT : (activeRef.current - 1 + COUNT) % COUNT;
+        setDirection(dx < 0 ? 1 : -1);
+        focusTestimonial(next);
       }
     }
 
@@ -219,6 +393,7 @@ export function Testimonials() {
 
   return (
     <section
+      ref={sectionRef}
       id="testimonials"
       aria-labelledby="testimonials-heading"
       aria-roledescription="carousel"
@@ -229,233 +404,191 @@ export function Testimonials() {
       <div aria-hidden="true" className="izems-testimonials-shape izems-testimonials-shape--2" />
 
       <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 2xl:max-w-[1520px] 2xl:px-12">
-        {/* ============================================================
-            DESKTOP & LAPTOP (lg+): Preserved Two-Column Autoplay Stage
-           ============================================================ */}
-        <div className="hidden lg:grid lg:grid-cols-12 lg:items-center lg:gap-16">
-          <div className="lg:col-span-4">
-            <p className="text-xs font-semibold tracking-[0.04em] text-brand sm:text-[13px]">
-              Customer feedback
-            </p>
-            <h2
-              id="testimonials-heading"
-              className="mt-3 text-balance font-display text-[clamp(1.95rem,3vw,2.75rem)] font-extrabold leading-[1.08] tracking-[-0.025em] text-ink"
-            >
-              What customers say about working with us.
-            </h2>
-            <p className="mt-4 max-w-[38ch] text-base leading-relaxed text-muted-foreground">
-              Feedback from the contractors, engineers and traders we supply.
-            </p>
-
-            {/* Passive progress indicator (zero manual playback controls) */}
-            <div className="mt-8 space-y-3" aria-hidden="true">
-              <div className="flex items-center justify-between font-mono text-xs tabular-nums text-muted-foreground">
-                <span>
-                  {String(active + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
-                </span>
-                <span className="text-[11px] text-brand-steel">
-                  {desktopHovered || desktopFocused ? "Reading" : "Auto-advancing"}
-                </span>
-              </div>
-              <div className="grid grid-cols-8 gap-1.5">
-                {testimonials.map((item, idx) => (
-                  <span
-                    key={item.name}
-                    className={cn(
-                      "block h-1 rounded-full transition-colors duration-300",
-                      idx === active ? "bg-brand" : "bg-brand-navy/15",
-                    )}
-                  />
-                ))}
-              </div>
-            </div>
+        {/* Centered Header Matching Original Design */}
+        <div className="mx-auto max-w-2xl text-center">
+          <div className="inline-flex items-center justify-center rounded-full border border-brand-navy/10 bg-surface/95 px-4 py-1.5 shadow-xs">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-steel">
+              Testimonials
+            </span>
           </div>
-
-          {/* Reading Surface: Hover or Focus pauses automatically; leaves resume */}
-          <div
-            tabIndex={0}
-            aria-label={`Customer testimonial ${active + 1} of ${n} from ${current.name}. Hover or focus to pause rotation.`}
-            aria-live={desktopFocused ? "polite" : "off"}
-            onMouseEnter={() => setDesktopHovered(true)}
-            onMouseLeave={() => setDesktopHovered(false)}
-            onFocusCapture={() => setDesktopFocused(true)}
-            onBlurCapture={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                setDesktopFocused(false);
-              }
-            }}
-            className="relative overflow-hidden rounded-sm border border-brand-navy/12 bg-surface/95 p-10 shadow-md backdrop-blur-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:p-12 lg:col-span-8"
+          <h2
+            id="testimonials-heading"
+            className="mt-4 text-balance font-display text-[clamp(2rem,3.8vw,3.15rem)] font-extrabold leading-[1.08] tracking-[-0.028em] text-brand"
           >
-            {/* Subtle top hairline progress cue */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-brand-sky/30"
-            >
-              <div
-                ref={desktopBarRef}
-                style={{ transform: "scaleX(0)" }}
-                className="h-full w-full origin-left bg-gradient-to-r from-brand to-brand-steel will-change-transform"
-              />
-            </div>
-
-            <div className="min-h-[250px]">
-              <AnimatePresence mode="wait" custom={direction}>
-                <motion.figure
-                  key={active}
-                  initial={{ opacity: 0, x: direction * 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: direction * -16 }}
-                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex min-h-[250px] flex-col justify-between"
-                >
-                  <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
-                    <div
-                      className="flex gap-1"
-                      role="img"
-                      aria-label={`${current.rating} out of 5 stars`}
-                    >
-                      {Array.from({ length: 5 }).map((_, s) => (
-                        <Star
-                          key={s}
-                          aria-hidden
-                          className={cn(
-                            "size-4",
-                            s < current.rating
-                              ? "fill-gold text-gold"
-                              : "text-alloy/55",
-                          )}
-                        />
-                      ))}
-                    </div>
-                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                      {current.city}
-                    </span>
-                  </div>
-
-                  <blockquote className="my-7 text-balance font-display text-[clamp(1.55rem,2.1vw,2.05rem)] font-bold leading-[1.3] tracking-[-0.02em] text-ink">
-                    “{current.text}”
-                  </blockquote>
-
-                  <figcaption className="flex items-end justify-between border-t border-border pt-5">
-                    <div>
-                      <span className="block font-display text-lg font-bold text-ink">
-                        {current.name}
-                      </span>
-                      <span className="mt-0.5 block text-sm text-muted-foreground">
-                        {current.role}, {current.company}
-                      </span>
-                    </div>
-                    <span
-                      aria-hidden="true"
-                      className="font-mono text-3xl font-light tabular-nums leading-none text-brand/25"
-                    >
-                      {String(active + 1).padStart(2, "0")}
-                    </span>
-                  </figcaption>
-                </motion.figure>
-              </AnimatePresence>
-            </div>
-          </div>
+            Trusted by builders across Nigeria
+          </h2>
+          <p className="mx-auto mt-3.5 max-w-[48ch] text-base leading-relaxed text-muted-foreground sm:text-[17px]">
+            Contractors, engineers and traders rely on IZEMS for genuine steel, fair pricing and
+            dependable delivery.
+          </p>
         </div>
 
         {/* ============================================================
-            MOBILE & TABLET (<lg): Swipe-Friendly Autoplaying Card Deck
+            DESKTOP & TABLET (md+): Continuous Clockwise Coverflow Motion
            ============================================================ */}
-        <div className="lg:hidden">
-          <p className="text-xs font-semibold tracking-[0.04em] text-brand">
-            Customer feedback
-          </p>
-          <h2 className="mt-2.5 text-balance font-display text-[1.95rem] font-extrabold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[2.25rem]">
-            What customers say about working with us.
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Feedback from the contractors, engineers and traders we supply. Swipe across to read at
-            your pace.
-          </p>
+        <div
+          ref={stageRef}
+          className="relative mx-auto mt-10 hidden h-[490px] w-full max-w-[1260px] select-none md:block lg:mt-12 lg:h-[530px]"
+          aria-live={focusedIdx !== null ? "polite" : "off"}
+        >
+          {testimonials.map((item, idx) => {
+            const initial = computeCoverflowOrbit(idx, 0, radii.rx, radii.ry);
+            const isSpotlight = idx === active;
+            const isInteractive = hoveredIdx === idx || focusedIdx === idx;
 
-          {/* Touch-swipeable autoplay region (`touch-pan-y` keeps vertical page scroll smooth) */}
+            return (
+              <article
+                key={item.name}
+                ref={(el) => {
+                  cardRefs.current[idx] = el;
+                }}
+                onMouseEnter={() => setHoveredIdx(idx)}
+                onMouseLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
+                style={{
+                  transform: `translate3d(calc(-50% + ${initial.x}px), calc(-50% + ${initial.y}px), 0) scale(${initial.scale})`,
+                  opacity: initial.opacity,
+                  filter: initial.blurPx > 0.05 ? `blur(${initial.blurPx}px)` : "none",
+                  zIndex: initial.zIndex,
+                }}
+                className={cn(
+                  "izems-orbit-card absolute left-1/2 top-1/2 w-[350px] rounded-2xl border bg-surface p-7 sm:w-[400px] lg:w-[480px] lg:p-9",
+                  isSpotlight || isInteractive
+                    ? "border-brand-navy/12 shadow-[0_22px_50px_-14px_rgba(11,61,145,0.2)]"
+                    : "border-border/80 shadow-md",
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => focusTestimonial(idx)}
+                  onFocus={() => {
+                    setFocusedIdx(idx);
+                    focusTestimonial(idx);
+                  }}
+                  onBlur={() => setFocusedIdx((prev) => (prev === idx ? null : prev))}
+                  aria-label={`Read testimonial from ${item.name}, ${item.company}`}
+                  className="block w-full cursor-pointer rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <CardInner item={item} />
+                </button>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* ============================================================
+            MOBILE (<md): Original Card Concept with Fast Clockwise Rotation
+           ============================================================ */}
+        <div className="mt-10 md:hidden">
           <div
             onTouchStart={onMobileTouchStart}
             onTouchEnd={onMobileTouchEnd}
             onTouchCancel={onMobileTouchCancel}
-            aria-label={`Customer testimonial ${active + 1} of ${n} from ${current.name}. Swipe left or right to read other customer quotes.`}
+            aria-label={`Customer testimonial ${active + 1} of ${COUNT} from ${current.name}. Swipe left or right to read other customer quotes.`}
             aria-live="off"
-            className="touch-pan-y relative mt-7 overflow-hidden rounded-sm border border-brand-navy/15 bg-surface shadow-sm"
+            className="touch-pan-y relative overflow-hidden rounded-2xl border border-brand-navy/10 bg-surface p-6 shadow-[0_18px_40px_-14px_rgba(11,61,145,0.16)] sm:p-8"
           >
-            {/* Chromatic top accent strip + progress indicator */}
-            <div className="h-[3px] w-full bg-brand-sky/30" aria-hidden="true">
-              <div
-                ref={mobileBarRef}
-                style={{ transform: "scaleX(0)" }}
-                className="h-full w-full origin-left bg-gradient-to-r from-brand to-brand-steel will-change-transform"
-              />
-            </div>
-
-            <div className="p-6 sm:p-8">
-              <div className="flex items-center justify-between gap-3">
-                <div
-                  className="flex gap-1"
-                  role="img"
-                  aria-label={`${current.rating} out of 5 stars`}
-                >
-                  {Array.from({ length: 5 }).map((_, s) => (
-                    <Star
-                      key={s}
-                      aria-hidden
-                      className={cn(
-                        "size-4",
-                        s < current.rating
-                          ? "fill-gold text-gold"
-                          : "text-alloy/55",
-                      )}
-                    />
-                  ))}
-                </div>
-                <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                  {String(active + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
-                </span>
-              </div>
-
-              <div className="mt-5 min-h-[196px]">
-                <AnimatePresence mode="wait" custom={direction}>
-                  <motion.figure
-                    key={active}
-                    initial={{ opacity: 0, x: direction * 24 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: direction * -24 }}
-                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    <blockquote className="font-display text-lg font-bold leading-[1.4] tracking-tight text-ink sm:text-xl">
-                      “{current.text}”
-                    </blockquote>
-                    <figcaption className="mt-6 border-t border-border pt-4">
-                      <span className="block font-display text-base font-bold text-ink">
-                        {current.name}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        {current.role}, {current.company} · {current.city}
-                      </span>
-                    </figcaption>
-                  </motion.figure>
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
-
-          {/* Passive mobile progress segments (zero manual playback controls) */}
-          <div className="mt-4 grid grid-cols-8 gap-1.5" aria-hidden="true">
-            {testimonials.map((item, idx) => (
-              <span
-                key={item.name}
-                className={cn(
-                  "block h-1 rounded-full transition-colors duration-300",
-                  idx === active ? "bg-brand" : "bg-brand-navy/15",
-                )}
-              />
-            ))}
+            <AnimatePresence mode="wait" custom={direction} initial={false}>
+              <motion.article
+                key={active}
+                initial={{ opacity: 0, x: direction * 28 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: direction * -28 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <CardInner item={current} ringRef={mobileRingCircleRef} />
+              </motion.article>
+            </AnimatePresence>
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function CardInner({
+  item,
+  ringRef,
+}: {
+  item: Testimonial;
+  ringRef?: React.RefObject<SVGCircleElement | null>;
+}) {
+  return (
+    <figure className="flex h-full flex-col justify-between">
+      {/* Top row: #eef4fc quote badge + 5 gold stars */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="relative flex size-12 shrink-0 items-center justify-center rounded-full bg-[#eef4fc] text-brand-steel">
+          {ringRef && (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 48 48"
+              className="pointer-events-none absolute inset-0 size-full -rotate-90"
+            >
+              <circle
+                cx="24"
+                cy="24"
+                r={RING_RADIUS}
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity="0.14"
+                strokeWidth="2"
+              />
+              <circle
+                ref={ringRef}
+                cx="24"
+                cy="24"
+                r={RING_RADIUS}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeDasharray={RING_CIRCUMFERENCE}
+                strokeDashoffset={RING_CIRCUMFERENCE}
+              />
+            </svg>
+          )}
+          <Quote className="relative z-10 size-5" aria-hidden />
+        </div>
+
+        <div className="flex gap-1" role="img" aria-label={`${item.rating} out of 5 stars`}>
+          {Array.from({ length: 5 }).map((_, s) => (
+            <Star
+              key={s}
+              aria-hidden
+              className={cn(
+                "size-4",
+                s < item.rating ? "fill-gold text-gold" : "text-alloy/55",
+              )}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Quote body */}
+      <blockquote className="my-6 text-base leading-[1.68] text-ink/85 sm:my-7 sm:text-[1.06rem]">
+        “{item.text}”
+      </blockquote>
+
+      {/* Author row */}
+      <figcaption className="flex items-center gap-3.5 border-t border-border/75 pt-5">
+        <div
+          aria-hidden="true"
+          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand font-display text-sm font-bold tracking-tight text-white shadow-xs"
+        >
+          {getInitials(item.name)}
+        </div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="truncate font-display text-base font-bold text-brand">
+              {item.name}
+            </span>
+            <BadgeCheck className="size-4 shrink-0 text-brand-steel" aria-hidden />
+          </div>
+          <p className="truncate text-sm text-foreground/80">
+            {item.role}, {item.company}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">{item.city}, Nigeria</p>
+        </div>
+      </figcaption>
+    </figure>
   );
 }

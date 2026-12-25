@@ -535,52 +535,18 @@
   }
 }
 
-/* coverflow card easing */
-.izems-coverflow-card {
+/* orbital testimonial card surface transitions (transform, opacity & filter driven by rAF) */
+.izems-orbit-card {
   transition:
-    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-  transform-style: preserve-3d;
-  will-change: transform, opacity;
-}
-
-/* mobile enter transitions */
-@keyframes izems-slide-in-right {
-  from {
-    opacity: 0;
-    transform: translate3d(32px, 0, 0) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-@keyframes izems-slide-in-left {
-  from {
-    opacity: 0;
-    transform: translate3d(-32px, 0, 0) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-.izems-slide-in-right {
-  animation: izems-slide-in-right 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
-}
-.izems-slide-in-left {
-  animation: izems-slide-in-left 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
+    border-color 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
+  will-change: transform, opacity, filter;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .izems-coverflow-card {
+  .izems-orbit-card {
     transition: opacity 0.3s ease;
   }
-  .izems-slide-in-right,
-  .izems-slide-in-left,
   .izems-testimonials-shape {
     animation: none;
   }

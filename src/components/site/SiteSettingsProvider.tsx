@@ -1,9 +1,9 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { resolvePublicSiteConfig, type ResolvedSiteConfig } from "@/lib/site-config";
 
-const defaultConfig = resolvePublicSiteConfig();
-
-const SiteSettingsContext = createContext<ResolvedSiteConfig>(defaultConfig);
+// Avoid calling imported helpers at module top level so circular chunk ordering
+// during SSR initialization cannot crash every route on older Vite versions.
+const SiteSettingsContext = createContext<ResolvedSiteConfig | null>(null);
 
 export function SiteSettingsProvider({
   value,
@@ -18,5 +18,6 @@ export function SiteSettingsProvider({
 }
 
 export function useSiteSettings(): ResolvedSiteConfig {
-  return useContext(SiteSettingsContext);
+  const ctx = useContext(SiteSettingsContext);
+  return ctx ?? resolvePublicSiteConfig();
 }

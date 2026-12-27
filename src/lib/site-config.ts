@@ -191,16 +191,17 @@ function deriveShortName(companyName: string): string {
 export function resolvePublicSiteConfig(
   settings?: Record<string, string | null | undefined> | null,
 ): ResolvedSiteConfig {
-  const map = settings ?? {};
+  const map = settings && typeof settings === "object" ? settings : {};
+  const asText = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
-  const name = map.company_name?.trim() || siteConfig.name;
-  const email = map.business_email?.trim() || siteConfig.email;
-  const address = map.business_address?.trim() || siteConfig.address;
-  const primaryPhoneDisplay = map.primary_phone?.trim() || siteConfig.phone;
+  const name = asText(map.company_name) || siteConfig.name;
+  const email = asText(map.business_email) || siteConfig.email;
+  const address = asText(map.business_address) || siteConfig.address;
+  const primaryPhoneDisplay = asText(map.primary_phone) || siteConfig.phone;
 
   const hasAdditionalKey = Object.prototype.hasOwnProperty.call(map, "additional_phones");
   const additionalPhones = hasAdditionalKey
-    ? parsePhoneList(map.additional_phones).filter((n) => n !== primaryPhoneDisplay)
+    ? parsePhoneList(asText(map.additional_phones)).filter((n) => n !== primaryPhoneDisplay)
     : siteConfig.phones.slice(1).map((p) => p.display);
 
   const phones: ResolvedPhoneEntry[] = [
@@ -217,7 +218,7 @@ export function resolvePublicSiteConfig(
   ];
 
   const hasWhatsAppKey = Object.prototype.hasOwnProperty.call(map, "whatsapp_numbers");
-  const parsedWhatsApp = hasWhatsAppKey ? parsePhoneList(map.whatsapp_numbers) : [];
+  const parsedWhatsApp = hasWhatsAppKey ? parsePhoneList(asText(map.whatsapp_numbers)) : [];
   const whatsappDisplays =
     parsedWhatsApp.length > 0
       ? parsedWhatsApp
@@ -229,7 +230,7 @@ export function resolvePublicSiteConfig(
     number: toWhatsAppDigits(display),
   }));
 
-  const ownerImageUrl = map.owner_image_url?.trim() || null;
+  const ownerImageUrl = asText(map.owner_image_url) || null;
 
   return {
     name,

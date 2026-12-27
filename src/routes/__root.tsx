@@ -90,8 +90,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       const { getSiteSettings } = await import("@/lib/catalog.functions");
       const raw = await getSiteSettings();
       const filtered: Record<string, string> = {};
-      for (const key of PUBLIC_SITE_SETTING_KEYS) {
-        if (raw[key] != null) filtered[key] = raw[key];
+      if (raw && typeof raw === "object") {
+        for (const key of PUBLIC_SITE_SETTING_KEYS) {
+          if (typeof raw[key] === "string") filtered[key] = raw[key];
+        }
       }
       return { siteSettings: filtered };
     } catch {
@@ -197,8 +199,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const { siteSettings } = Route.useLoaderData();
-  const resolvedSiteConfig = resolvePublicSiteConfig(siteSettings);
+  const loaderData = Route.useLoaderData();
+  const resolvedSiteConfig = resolvePublicSiteConfig(loaderData?.siteSettings);
   const router = useRouter();
 
   // Keep the router/cache in sync with real identity transitions only.

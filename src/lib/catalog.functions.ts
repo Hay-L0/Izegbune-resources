@@ -66,28 +66,67 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async () => 
   };
 });
 
+const PUBLIC_SETTINGS_ALLOWLIST = [
+  "owner_image_url",
+  "company_name",
+  "business_email",
+  "primary_phone",
+  "additional_phones",
+  "whatsapp_numbers",
+  "business_address",
+] as const;
+
+const SETTINGS_FETCH_TIMEOUT_MS = 2500;
+
+/** Public, read-only Supabase client with a bounded timeout so unreachable DBs never stall SSR. */
+function createSettingsClient() {
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return null;
+  return createClient<Database>(url, key, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const timeoutSignal =
+          typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+            ? AbortSignal.timeout(SETTINGS_FETCH_TIMEOUT_MS)
+            : undefined;
+        const signal =
+          init?.signal && timeoutSignal && typeof AbortSignal.any === "function"
+            ? AbortSignal.any([init.signal, timeoutSignal])
+            : (init?.signal ?? timeoutSignal);
+        return fetch(input, { ...init, signal });
+      },
+    },
+  });
+}
+
 /** Fetch public site settings (owner image, contact info, etc.) as a key/value map. */
 export const getSiteSettings = createServerFn({ method: "GET" }).handler(
   async () => {
-    const supabase = createPublicClient();
-    if (!supabase) {
+    try {
+      const supabase = createSettingsClient();
+      if (!supabase) {
+        return {} as Record<string, string>;
+      }
+      const { data, error } = await supabase
+        .from("site_settings")
+        .select("key,value")
+        .eq("is_public", true)
+        .in("key", [...PUBLIC_SETTINGS_ALLOWLIST]);
+      if (error) {
+        console.error("[getSiteSettings]", error);
+        return {} as Record<string, string>;
+      }
+      const map: Record<string, string> = {};
+      for (const row of data ?? []) {
+        if (typeof row.value === "string") map[row.key] = row.value;
+      }
+      return map;
+    } catch (err) {
+      console.error("[getSiteSettings] unexpected error", err);
       return {} as Record<string, string>;
     }
-    const { PUBLIC_SITE_SETTING_KEYS } = await import("@/lib/site-config");
-    const { data, error } = await supabase
-      .from("site_settings")
-      .select("key,value")
-      .eq("is_public", true)
-      .in("key", [...PUBLIC_SITE_SETTING_KEYS]);
-    if (error) {
-      console.error("[getSiteSettings]", error);
-      return {} as Record<string, string>;
-    }
-    const map: Record<string, string> = {};
-    for (const row of data ?? []) {
-      if (row.value != null) map[row.key] = row.value;
-    }
-    return map;
   },
 );
 

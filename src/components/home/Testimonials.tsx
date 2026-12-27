@@ -87,11 +87,11 @@ const testimonials: Testimonial[] = [
 
 const COUNT = testimonials.length;
 const STEP_RAD = (Math.PI * 2) / COUNT;
-/** Exact 10-second dwell per testimonial before smoothly advancing clockwise. */
-const HOLD_MS = 10000;
+/** Exact 15-second dwell per testimonial before smoothly advancing clockwise. */
+const HOLD_MS = 15000;
 const TRANSITION_MS = 1100;
 const MOBILE_ROTATE_MS = HOLD_MS;
-const RESUME_DELAY_MS = 2500;
+const RESUME_DELAY_MS = 600;
 const RING_RADIUS = 21;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
@@ -161,8 +161,6 @@ function computeCoverflowOrbit(index: number, orbitAngle: number, rx: number, ry
  */
 export function Testimonials() {
   const [active, setActive] = useState(0);
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
   const [direction, setDirection] = useState(1);
   const [mobileTouching, setMobileTouching] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -183,18 +181,16 @@ export function Testimonials() {
     durationMs: number;
     isManual: boolean;
   } | null>(null);
-  const boostProgressRef = useRef<number[]>(Array.from({ length: COUNT }, () => 0));
   const radiiRef = useRef(radii);
-  const hoveredRef = useRef<number | null>(null);
-  const focusedRef = useRef<number | null>(null);
+  const isMouseOverStageRef = useRef(false);
+  const isPointerDownStageRef = useRef(false);
+  const desktopPointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const activeRef = useRef(0);
   const mobileElapsedRef = useRef(0);
   const resumeTimerRef = useRef<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   radiiRef.current = radii;
-  hoveredRef.current = hoveredIdx;
-  focusedRef.current = focusedIdx;
 
   const isMobilePaused = mobileTouching || prefersReducedMotion;
   const current = testimonials[active];
@@ -244,7 +240,7 @@ export function Testimonials() {
     return () => ro.disconnect();
   }, []);
 
-  // Desktop continuous clockwise 3D elliptical rotation loop (compositor-driven)
+  // Desktop clockwise 3D elliptical rotation loop (compositor-driven)
   useEffect(() => {
     const applyPositions = (angle: number) => {
       const { rx, ry } = radiiRef.current;
@@ -254,7 +250,6 @@ export function Testimonials() {
       for (let i = 0; i < COUNT; i++) {
         const el = cardRefs.current[i];
         const m = computeCoverflowOrbit(i, angle, rx, ry);
-        const boost = boostProgressRef.current[i] ?? 0;
 
         if (m.frontness > bestFrontness) {
           bestFrontness = m.frontness;
@@ -262,15 +257,10 @@ export function Testimonials() {
         }
 
         if (el) {
-          const finalScale = m.scale + (Math.max(m.scale, 1) - m.scale) * boost;
-          const finalOpacity = m.opacity + (1 - m.opacity) * boost;
-          const finalBlur = m.blurPx * (1 - boost);
-          const finalZ = boost > 0.25 ? 50 : m.zIndex;
-
-          el.style.transform = `translate3d(calc(-50% + ${m.x.toFixed(2)}px), calc(-50% + ${m.y.toFixed(2)}px), 0) scale(${finalScale.toFixed(4)})`;
-          el.style.opacity = finalOpacity.toFixed(3);
-          el.style.filter = finalBlur > 0.04 ? `blur(${finalBlur.toFixed(2)}px)` : "none";
-          el.style.zIndex = String(finalZ);
+          el.style.transform = `translate3d(calc(-50% + ${m.x.toFixed(2)}px), calc(-50% + ${m.y.toFixed(2)}px), 0) scale(${m.scale.toFixed(4)})`;
+          el.style.opacity = m.opacity.toFixed(3);
+          el.style.filter = m.blurPx > 0.04 ? `blur(${m.blurPx.toFixed(2)}px)` : "none";
+          el.style.zIndex = String(m.zIndex);
         }
       }
 
@@ -289,49 +279,39 @@ export function Testimonials() {
 
     const frame = (now: number) => {
       const dtMs = Math.min(now - lastTime, 100);
-      const dt = dtMs / 1000;
       lastTime = now;
 
-      // Smoothly interpolate hover/focus emphasis per card without jarring snaps
-      const boostBlend = 1 - Math.exp(-dt * 8.5);
-      for (let i = 0; i < COUNT; i++) {
-        const targetBoost = hoveredRef.current === i || focusedRef.current === i ? 1 : 0;
-        const curr = boostProgressRef.current[i] ?? 0;
-        boostProgressRef.current[i] =
-          Math.abs(targetBoost - curr) < 0.002
-            ? targetBoost
-            : curr + (targetBoost - curr) * boostBlend;
-      }
-
+      const paused = isMouseOverStageRef.current || isPointerDownStageRef.current;
       const activeTransition = transitionRef.current;
-      if (activeTransition !== null) {
-        activeTransition.elapsedMs += dtMs;
-        const progress = Math.min(1, activeTransition.elapsedMs / activeTransition.durationMs);
-        const eased = easeInOutCubic(progress);
-        orbitAngleRef.current =
-          activeTransition.from + (activeTransition.to - activeTransition.from) * eased;
 
-        if (progress >= 1) {
-          orbitAngleRef.current = activeTransition.to;
-          transitionRef.current = null;
-          desktopHoldElapsedRef.current = 0;
-        }
-      } else {
-        const paused = hoveredRef.current !== null || focusedRef.current !== null;
-        if (!paused) {
-          desktopHoldElapsedRef.current += dtMs;
-          if (desktopHoldElapsedRef.current >= HOLD_MS) {
+      if (activeTransition !== null) {
+        // Always finish a manual swipe transition smoothly; pause auto rotation while interacting
+        if (activeTransition.isManual || !paused) {
+          activeTransition.elapsedMs += dtMs;
+          const progress = Math.min(1, activeTransition.elapsedMs / activeTransition.durationMs);
+          const eased = easeInOutCubic(progress);
+          orbitAngleRef.current =
+            activeTransition.from + (activeTransition.to - activeTransition.from) * eased;
+
+          if (progress >= 1) {
+            orbitAngleRef.current = activeTransition.to;
+            transitionRef.current = null;
             desktopHoldElapsedRef.current = 0;
-            const currentSlot = Math.round(orbitAngleRef.current / STEP_RAD);
-            const targetAngle = (currentSlot + 1) * STEP_RAD;
-            transitionRef.current = {
-              from: orbitAngleRef.current,
-              to: targetAngle,
-              elapsedMs: 0,
-              durationMs: TRANSITION_MS,
-              isManual: false,
-            };
           }
+        }
+      } else if (!paused) {
+        desktopHoldElapsedRef.current += dtMs;
+        if (desktopHoldElapsedRef.current >= HOLD_MS) {
+          desktopHoldElapsedRef.current = 0;
+          const currentSlot = Math.round(orbitAngleRef.current / STEP_RAD);
+          const targetAngle = (currentSlot + 1) * STEP_RAD;
+          transitionRef.current = {
+            from: orbitAngleRef.current,
+            to: targetAngle,
+            elapsedMs: 0,
+            durationMs: TRANSITION_MS,
+            isManual: false,
+          };
         }
       }
 
@@ -343,7 +323,7 @@ export function Testimonials() {
     return () => cancelAnimationFrame(rafId);
   }, [prefersReducedMotion, inView, radii]);
 
-  // Keep reduced-motion card spotlight & hover/focus synced without continuous motion
+  // Keep reduced-motion card spotlight synced without automatic motion
   useEffect(() => {
     if (!prefersReducedMotion) return;
     const { rx, ry } = radiiRef.current;
@@ -351,19 +331,12 @@ export function Testimonials() {
       const el = cardRefs.current[i];
       if (!el) continue;
       const m = computeCoverflowOrbit(i, orbitAngleRef.current, rx, ry);
-      const boost = hoveredIdx === i || focusedIdx === i ? 1 : 0;
-      boostProgressRef.current[i] = boost;
-      const finalScale = m.scale + (Math.max(m.scale, 1) - m.scale) * boost;
-      const finalOpacity = m.opacity + (1 - m.opacity) * boost;
-      const finalBlur = m.blurPx * (1 - boost);
-      const finalZ = boost > 0.25 ? 50 : m.zIndex;
-
-      el.style.transform = `translate3d(calc(-50% + ${m.x.toFixed(2)}px), calc(-50% + ${m.y.toFixed(2)}px), 0) scale(${finalScale.toFixed(4)})`;
-      el.style.opacity = finalOpacity.toFixed(3);
-      el.style.filter = finalBlur > 0.04 ? `blur(${finalBlur.toFixed(2)}px)` : "none";
-      el.style.zIndex = String(finalZ);
+      el.style.transform = `translate3d(calc(-50% + ${m.x.toFixed(2)}px), calc(-50% + ${m.y.toFixed(2)}px), 0) scale(${m.scale.toFixed(4)})`;
+      el.style.opacity = m.opacity.toFixed(3);
+      el.style.filter = m.blurPx > 0.04 ? `blur(${m.blurPx.toFixed(2)}px)` : "none";
+      el.style.zIndex = String(m.zIndex);
     }
-  }, [prefersReducedMotion, active, hoveredIdx, focusedIdx, radii]);
+  }, [prefersReducedMotion, active, radii]);
 
   // Mobile calm clockwise timer sweep around the quote badge
   useEffect(() => {
@@ -438,6 +411,47 @@ export function Testimonials() {
     }
   }
 
+  function onDesktopPointerEnter(e: React.PointerEvent) {
+    if (e.pointerType === "mouse") {
+      isMouseOverStageRef.current = true;
+    }
+  }
+
+  function onDesktopPointerLeave(e: React.PointerEvent) {
+    if (e.pointerType === "mouse") {
+      isMouseOverStageRef.current = false;
+    }
+    isPointerDownStageRef.current = false;
+    desktopPointerStartRef.current = null;
+  }
+
+  function onDesktopPointerDown(e: React.PointerEvent) {
+    isPointerDownStageRef.current = true;
+    desktopPointerStartRef.current = { x: e.clientX, y: e.clientY };
+  }
+
+  function onDesktopPointerUp(e: React.PointerEvent) {
+    const start = desktopPointerStartRef.current;
+    desktopPointerStartRef.current = null;
+    isPointerDownStageRef.current = false;
+
+    if (start) {
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        const next =
+          dx < 0 ? (activeRef.current + 1) % COUNT : (activeRef.current - 1 + COUNT) % COUNT;
+        setDirection(dx < 0 ? 1 : -1);
+        focusTestimonial(next);
+      }
+    }
+  }
+
+  function onDesktopPointerCancel() {
+    isPointerDownStageRef.current = false;
+    desktopPointerStartRef.current = null;
+  }
+
   function onMobileTouchStart(e: React.TouchEvent) {
     clearResumeTimer();
     setMobileTouching(true);
@@ -508,17 +522,22 @@ export function Testimonials() {
         </div>
 
         {/* ============================================================
-            DESKTOP & TABLET (md+): Continuous Clockwise Coverflow Motion
+            DESKTOP & TABLET (md+): Calm Clockwise Coverflow Motion
            ============================================================ */}
         <div
           ref={stageRef}
-          className="relative mx-auto mt-10 hidden h-[520px] w-full max-w-[1460px] select-none md:block lg:mt-12 lg:h-[570px]"
-          aria-live={focusedIdx !== null ? "polite" : "off"}
+          onPointerEnter={onDesktopPointerEnter}
+          onPointerLeave={onDesktopPointerLeave}
+          onPointerDown={onDesktopPointerDown}
+          onPointerUp={onDesktopPointerUp}
+          onPointerCancel={onDesktopPointerCancel}
+          className="touch-pan-y relative mx-auto mt-10 hidden h-[520px] w-full max-w-[1460px] select-none md:block lg:mt-12 lg:h-[570px]"
+          aria-label="Customer testimonials. Hover or hold to pause, swipe left or right to change testimonial."
+          aria-live="off"
         >
           {testimonials.map((item, idx) => {
             const initial = computeCoverflowOrbit(idx, 0, radii.rx, radii.ry);
             const isSpotlight = idx === active;
-            const isInteractive = hoveredIdx === idx || focusedIdx === idx;
 
             return (
               <article
@@ -526,8 +545,6 @@ export function Testimonials() {
                 ref={(el) => {
                   cardRefs.current[idx] = el;
                 }}
-                onMouseEnter={() => setHoveredIdx(idx)}
-                onMouseLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
                 style={{
                   transform: `translate3d(calc(-50% + ${initial.x.toFixed(2)}px), calc(-50% + ${initial.y.toFixed(2)}px), 0) scale(${initial.scale.toFixed(4)})`,
                   opacity: initial.opacity,
@@ -535,27 +552,13 @@ export function Testimonials() {
                   zIndex: initial.zIndex,
                 }}
                 className={cn(
-                  "izems-orbit-card absolute left-1/2 top-1/2 w-[350px] rounded-2xl border bg-surface p-7 sm:w-[400px] lg:w-[480px] lg:p-9",
-                  isSpotlight || isInteractive
+                  "izems-orbit-card pointer-events-none absolute left-1/2 top-1/2 w-[350px] rounded-2xl border bg-surface p-7 sm:w-[400px] lg:w-[480px] lg:p-9",
+                  isSpotlight
                     ? "border-brand-navy/12 shadow-[0_22px_50px_-14px_rgba(11,61,145,0.2)]"
                     : "border-border/80 shadow-md",
                 )}
               >
-                <button
-                  type="button"
-                  onClick={() => focusTestimonial(idx)}
-                  onFocus={(e) => {
-                    if (e.currentTarget.matches(":focus-visible")) {
-                      setFocusedIdx(idx);
-                      focusTestimonial(idx);
-                    }
-                  }}
-                  onBlur={() => setFocusedIdx((prev) => (prev === idx ? null : prev))}
-                  aria-label={`Read testimonial from ${item.name}, ${item.company}`}
-                  className="block w-full cursor-pointer rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <CardInner item={item} />
-                </button>
+                <CardInner item={item} />
               </article>
             );
           })}

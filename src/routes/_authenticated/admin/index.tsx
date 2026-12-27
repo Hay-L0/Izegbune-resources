@@ -1,13 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import gsap from "gsap";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase/client";
-import {
-  ADMIN_ACCESS_QUERY_KEY,
-  fetchMyAdminAccess,
-} from "@/lib/admin-access";
+import { ADMIN_ACCESS_QUERY_KEY, fetchMyAdminAccess } from "@/lib/admin-access";
 import { humanize } from "@/lib/admin-ui";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/states";
@@ -16,10 +12,6 @@ import {
   DashboardMetrics,
   type OverviewMetricsData,
 } from "@/components/admin/dashboard/DashboardMetrics";
-import {
-  OperationalAttention,
-  type LowStockItem,
-} from "@/components/admin/dashboard/OperationalAttention";
 import { AnalyticsPanel } from "@/components/admin/dashboard/AnalyticsPanel";
 import {
   RecentActivity,
@@ -34,8 +26,6 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 
 function Overview() {
   const qc = useQueryClient();
-  const rootRef = useRef<HTMLDivElement>(null);
-  const animatedOnceRef = useRef(false);
   const [markingRead, setMarkingRead] = useState(false);
 
   const operatorQuery = useQuery({
@@ -50,13 +40,9 @@ function Overview() {
         await Promise.all([
           supabase
             .from("products")
-            .select(
-              "id,name,sku,status,stock_quantity,low_stock_threshold,category_id",
-            ),
+            .select("id,name,sku,status,stock_quantity,low_stock_threshold,category_id"),
           supabase.from("categories").select("id,name").order("sort_order"),
-          supabase
-            .from("orders")
-            .select("id,fulfillment_status,payment_status,created_at"),
+          supabase.from("orders").select("id,fulfillment_status,payment_status,created_at"),
           supabase.from("quotes").select("id,status,created_at"),
           supabase
             .from("messages")
@@ -93,17 +79,6 @@ function Overview() {
       ).length;
       const healthyStock = Math.max(0, productRows.length - outOfStock - lowStock);
 
-      const lowStockItems: LowStockItem[] = productRows
-        .filter((p) => p.stock_quantity <= p.low_stock_threshold)
-        .sort((a, b) => a.stock_quantity - b.stock_quantity)
-        .map((p) => ({
-          id: p.id,
-          name: p.name,
-          sku: p.sku,
-          stock_quantity: p.stock_quantity,
-          low_stock_threshold: p.low_stock_threshold,
-        }));
-
       const metrics: OverviewMetricsData = {
         products: productRows.length,
         activeProducts: productRows.filter((p) => p.status === "active").length,
@@ -117,8 +92,7 @@ function Overview() {
             o.fulfillment_status === "shipped",
         ).length,
         completedOrders: orderRows.filter(
-          (o) =>
-            o.fulfillment_status === "delivered" || o.payment_status === "paid",
+          (o) => o.fulfillment_status === "delivered" || o.payment_status === "paid",
         ).length,
         quotesTotal: quoteRows.length,
         pendingQuotes: quoteRows.filter(
@@ -144,7 +118,6 @@ function Overview() {
 
       return {
         metrics,
-        lowStockItems,
         productRows,
         categoryRows,
         orderRows,
@@ -221,38 +194,11 @@ function Overview() {
     });
     return Object.entries(map)
       .map(([id, count]) => ({
-        name:
-          data?.categoryRows.find((c) => c.id === id)?.name ?? "Uncategorised",
+        name: data?.categoryRows.find((c) => c.id === id)?.name ?? "Uncategorised",
         count,
       }))
       .sort((a, b) => b.count - a.count);
   }, [data]);
-
-  // Coordinated GSAP band entrance when dashboard content mounts
-  useEffect(() => {
-    if (isLoading || overviewQuery.isError || !data) return;
-    if (animatedOnceRef.current) return;
-    const root = rootRef.current;
-    if (!root) return;
-
-    animatedOnceRef.current = true;
-    const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const ctx = gsap.context(() => {
-        gsap.from("[data-dashboard-band]", {
-          y: 14,
-          opacity: 0,
-          duration: 0.42,
-          stagger: 0.06,
-          ease: "power2.out",
-          clearProps: "transform,opacity",
-        });
-      }, root);
-      return () => ctx.revert();
-    });
-
-    return () => mm.revert();
-  }, [isLoading, overviewQuery.isError, data]);
 
   async function markAllNotificationsRead() {
     setMarkingRead(true);
@@ -278,7 +224,7 @@ function Overview() {
         <DashboardWelcome operator={operatorQuery.data} />
         <ErrorState
           title="Could not load dashboard metrics"
-          description="Verify your connection or operator permissions and try again."
+          description="Verify your connection or permissions and try again."
           action={
             <Button variant="outline" onClick={() => overviewQuery.refetch()}>
               Retry
@@ -289,50 +235,29 @@ function Overview() {
     );
   }
 
-  const notifications = notificationsQuery.data ?? [];
-  const unreadNotifications = notifications.filter((n) => !n.is_read).length;
-
   return (
-    <div ref={rootRef} className="space-y-9">
-      <div data-dashboard-band="">
-        <DashboardWelcome operator={operatorQuery.data} />
-      </div>
+    <div className="space-y-8">
+      <DashboardWelcome operator={operatorQuery.data} />
 
-      <div data-dashboard-band="">
-        <DashboardMetrics data={data.metrics} />
-      </div>
+      <DashboardMetrics data={data.metrics} />
 
-      <div data-dashboard-band="">
-        <OperationalAttention
-          pendingQuotes={data.metrics.pendingQuotes}
-          pendingOrders={data.metrics.pendingOrders}
-          newMessages={data.metrics.newMessages}
-          lowStockItems={data.lowStockItems}
-          unreadNotifications={unreadNotifications}
-        />
-      </div>
+      <AnalyticsPanel
+        categoryData={categoryData}
+        healthyStock={data.metrics.healthyStock}
+        lowStock={data.metrics.lowStock}
+        outOfStock={data.metrics.outOfStock}
+        inventoryTotal={data.metrics.inventoryItems}
+        quotesTotal={data.metrics.quotesTotal}
+        quoteTrend={quoteTrend}
+        orderStatusData={orderStatusData}
+      />
 
-      <div data-dashboard-band="">
-        <AnalyticsPanel
-          categoryData={categoryData}
-          healthyStock={data.metrics.healthyStock}
-          lowStock={data.metrics.lowStock}
-          outOfStock={data.metrics.outOfStock}
-          inventoryTotal={data.metrics.inventoryItems}
-          quotesTotal={data.metrics.quotesTotal}
-          quoteTrend={quoteTrend}
-          orderStatusData={orderStatusData}
-        />
-      </div>
-
-      <div data-dashboard-band="">
-        <RecentActivity
-          activity={activityQuery.data ?? []}
-          notifications={notifications}
-          markingRead={markingRead}
-          onMarkAllRead={markAllNotificationsRead}
-        />
-      </div>
+      <RecentActivity
+        activity={activityQuery.data ?? []}
+        notifications={notificationsQuery.data ?? []}
+        markingRead={markingRead}
+        onMarkAllRead={markAllNotificationsRead}
+      />
     </div>
   );
 }

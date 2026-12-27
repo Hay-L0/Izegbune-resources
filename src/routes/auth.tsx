@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
@@ -29,12 +29,37 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [fullName, setFullName] = useState("");
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isSupabaseConfigured()) {
+      setCheckingSession(false);
+      return;
+    }
+    supabase.auth
+      .getUser()
+      .then(({ data }) => {
+        if (cancelled) return;
+        if (data.user) {
+          navigate({ to: "/admin", replace: true });
+          return;
+        }
+        setCheckingSession(false);
+      })
+      .catch(() => {
+        if (!cancelled) setCheckingSession(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate]);
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
@@ -57,13 +82,17 @@ function AuthPage() {
       toast.error(friendlyAuthError(error.message));
       return;
     }
-    toast.success("Welcome back!");
+    toast.success(`Signed in as ${cleanEmail}`);
     navigate({ to: "/admin" });
   }
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
     const cleanEmail = normalizeEmail(email);
+    if (!cleanEmail) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
     const invalid = validateNewPassword(password, confirm);
     if (invalid) {
       toast.error(invalid);
@@ -114,20 +143,28 @@ function AuthPage() {
     setForgotOpen(false);
   }
 
+  if (checkingSession) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-secondary px-4">
+        <p className="text-sm text-muted-foreground">Checking session…</p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-secondary px-4 py-12">
       <Link to="/" className="mb-6 flex items-center gap-3">
         <img src={logo} alt={siteConfig.name} className="size-12 rounded-md bg-white p-1" />
         <div className="text-left">
-          <p className="font-bold leading-tight text-primary">IZEMS</p>
+          <p className="font-display font-extrabold leading-tight text-primary">IZEMS</p>
           <p className="text-xs text-muted-foreground">Global Resources Ltd</p>
         </div>
       </Link>
 
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+      <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-xs sm:p-8">
         {forgotOpen ? (
           <>
-            <h1 className="text-center text-xl font-bold text-primary">
+            <h1 className="text-center font-display text-xl font-bold text-primary">
               Reset your password
             </h1>
             <p className="mt-1 text-center text-sm text-muted-foreground">
@@ -159,7 +196,7 @@ function AuthPage() {
               <button
                 type="button"
                 onClick={() => setForgotOpen(false)}
-                className="text-center text-sm font-medium text-brand-steel hover:text-brand hover:underline"
+                className="cursor-pointer text-center text-sm font-medium text-brand-steel hover:text-brand hover:underline"
               >
                 ← Back to sign in
               </button>
@@ -167,9 +204,9 @@ function AuthPage() {
           </>
         ) : (
           <>
-            <h1 className="text-center text-xl font-bold text-primary">Account Access</h1>
+            <h1 className="text-center font-display text-xl font-bold text-primary">Account Access</h1>
             <p className="mt-1 text-center text-sm text-muted-foreground">
-              Sign in to manage your IZEMS dashboard.
+              Sign in with your IZEMS staff or administrator email.
             </p>
 
             <Tabs defaultValue="signin" className="mt-6">
@@ -213,7 +250,7 @@ function AuthPage() {
                         setForgotEmail(email);
                         setForgotOpen(true);
                       }}
-                      className="text-xs font-medium text-brand-steel hover:text-brand hover:underline"
+                      className="cursor-pointer text-xs font-medium text-brand-steel hover:text-brand hover:underline"
                     >
                       Forgot password?
                     </button>

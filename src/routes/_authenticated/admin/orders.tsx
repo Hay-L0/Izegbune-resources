@@ -52,6 +52,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  escapeHtml,
   exportCsv,
   formatCurrency,
   formatDate,
@@ -185,7 +186,9 @@ function OrdersAdmin() {
   async function createOrder() {
     if (!draft.customer_name.trim() || !draft.customer_email.trim())
       return toast.error("Customer name and email are required.");
-    const total = draft.total ? Number(draft.total) : 0;
+    const total = draft.total.trim() ? Number(draft.total) : 0;
+    if (!Number.isFinite(total) || total < 0)
+      return toast.error("Order total must be a valid non-negative amount.");
     const { data, error } = await supabase
       .from("orders")
       .insert({
@@ -246,12 +249,12 @@ function OrdersAdmin() {
 
   function printOrder(o: Order) {
     printHtml(
-      `Order ${o.order_number}`,
+      `Order ${o.order_number ?? ""}`,
       `<div class="row"><div><h1>IZEMS Global Resources</h1><p class="muted">Rose of Sharon Plaza, Ikotun, Lagos, Nigeria</p></div>
-       <div style="text-align:right"><h2 style="margin:0;color:#0b3d91">ORDER</h2><p class="muted">${o.order_number}<br/>${formatDate(o.created_at)}</p></div></div>
-       <div class="row" style="margin-top:24px"><div><strong>Customer</strong><br/>${o.customer_name}<br/>${o.company ?? ""}<br/>${o.customer_email}<br/>${o.customer_phone ?? ""}</div>
-       <div><strong>Payment:</strong> <span class="badge">${humanize(o.payment_status)}</span><br/><br/><strong>Fulfillment:</strong> <span class="badge">${humanize(o.fulfillment_status)}</span></div></div>
-       <table><thead><tr><th>Description</th><th>Amount</th></tr></thead><tbody><tr><td>Order total</td><td>${formatCurrency(o.total)}</td></tr></tbody></table>`,
+       <div style="text-align:right"><h2 style="margin:0;color:#0b3d91">ORDER</h2><p class="muted">${escapeHtml(o.order_number)}<br/>${escapeHtml(formatDate(o.created_at))}</p></div></div>
+       <div class="row" style="margin-top:24px"><div><strong>Customer</strong><br/>${escapeHtml(o.customer_name)}<br/>${escapeHtml(o.company)}<br/>${escapeHtml(o.customer_email)}<br/>${escapeHtml(o.customer_phone)}</div>
+       <div><strong>Payment:</strong> <span class="badge">${escapeHtml(humanize(o.payment_status))}</span><br/><br/><strong>Fulfillment:</strong> <span class="badge">${escapeHtml(humanize(o.fulfillment_status))}</span></div></div>
+       <table><thead><tr><th>Description</th><th>Amount</th></tr></thead><tbody><tr><td>Order total</td><td>${escapeHtml(formatCurrency(o.total))}</td></tr></tbody></table>`,
     );
   }
 
@@ -341,11 +344,11 @@ function OrdersAdmin() {
                   </span>
                 </TableCell>
                 <TableCell><div className="font-medium">{o.customer_name}</div><div className="text-xs text-muted-foreground">{o.company || o.customer_email}</div></TableCell>
-                <TableCell className="hidden lg:table-cell font-medium">{formatCurrency(o.total)}</TableCell>
+                <TableCell className="hidden lg:table-cell font-medium tabular-nums">{formatCurrency(o.total)}</TableCell>
                 <TableCell><Badge tone={payTone[o.payment_status]}>{humanize(o.payment_status)}</Badge></TableCell>
                 <TableCell className="hidden md:table-cell"><Badge tone={fulTone[o.fulfillment_status]}>{humanize(o.fulfillment_status)}</Badge></TableCell>
                 <TableCell className="hidden xl:table-cell text-muted-foreground">{staffName(o.assigned_staff)}</TableCell>
-                <TableCell className="hidden lg:table-cell text-muted-foreground">{formatDate(o.created_at)}</TableCell>
+                <TableCell className="hidden lg:table-cell tabular-nums text-muted-foreground">{formatDate(o.created_at)}</TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">
                     <Button size="icon" variant="ghost" onClick={() => setEditing(o)} aria-label="Edit"><Pencil className="size-4" /></Button>

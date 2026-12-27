@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase/client";
 
 /** Format a number as Nigerian Naira. */
 export function formatCurrency(value: number | null | undefined): string {
-  if (value == null) return "—";
+  if (value == null || !Number.isFinite(value)) return "—";
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
@@ -39,6 +39,17 @@ export function humanize(value: string | null | undefined): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+/** Escape untrusted text before interpolating into print templates. */
+export function escapeHtml(value: string | number | null | undefined): string {
+  if (value == null) return "";
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 /** Tailwind class map for badge tones backed by semantic CSS variables. */
 export const toneClass: Record<string, string> = {
   neutral: "border border-border bg-muted text-muted-foreground",
@@ -51,20 +62,25 @@ export const toneClass: Record<string, string> = {
 
 export type Tone = keyof typeof toneClass;
 
-/** Download an array of records as a CSV file (opens fine in Excel). */
+/** Neutralize spreadsheet formula prefixes and properly quote CSV fields. */
+function escapeCsvCell(value: unknown): string {
+  let s = value == null ? "" : String(value);
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** Download an array of records as a CSV file (opens cleanly in Excel). */
 export function exportCsv(
   filename: string,
   rows: Record<string, unknown>[],
 ): void {
   if (!rows.length) return;
   const headers = Object.keys(rows[0]);
-  const escape = (v: unknown) => {
-    const s = v == null ? "" : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
   const csv = [
-    headers.join(","),
-    ...rows.map((r) => headers.map((h) => escape(r[h])).join(",")),
+    headers.map(escapeCsvCell).join(","),
+    ...rows.map((r) => headers.map((h) => escapeCsvCell(r[h])).join(",")),
   ].join("\n");
   const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
@@ -75,14 +91,13 @@ export function exportCsv(
   URL.revokeObjectURL(url);
 }
 
-/** Open a print-ready window with the supplied HTML body. */
+/** Print HTML cleanly via an isolated hidden iframe (no popup blockers, safe title escaping). */
 export function printHtml(title: string, bodyHtml: string): void {
-  const w = window.open("", "_blank", "width=900,height=700");
-  if (!w) return;
-  w.document.write(`<!DOCTYPE html><html><head><title>${title}</title>
+  if (typeof document === "undefined") return;
+  const docHtml = `<!DOCTYPE html><html><head><title>${escapeHtml(title)}</title>
   <style>
-    *{box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif;}
-    body{margin:0;padding:40px;color:#0b2545;}
+    *{box-sizing:border-box;font-family:'Public Sans','Segoe UI',Arial,sans-serif;}
+    body{margin:0;padding:40px;color:#0b2545;background:#fff;}
     h1{color:#0b3d91;margin:0 0 4px;}
     .muted{color:#64748b;font-size:13px;}
     table{width:100%;border-collapse:collapse;margin-top:24px;}
@@ -90,12 +105,34 @@ export function printHtml(title: string, bodyHtml: string): void {
     th{background:#f1f5f9;text-transform:uppercase;font-size:11px;letter-spacing:.5px;}
     .brandbar{border-top:4px solid #0b3d91;padding-top:20px;}
     .row{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;}
-    .badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#e0edff;color:#0b3d91;font-size:12px;font-weight:600;}
+    .badge{display:inline-block;padding:3px 10px;border-radius:4px;background:#e0edff;color:#0b3d91;font-size:12px;font-weight:600;}
     @media print{body{padding:0;}}
-  </style></head><body class="brandbar">${bodyHtml}</body></html>`);
-  w.document.close();
-  w.focus();
-  setTimeout(() => w.print(), 300);
+  </style></head><body class="brandbar">${bodyHtml}</body></html>`;
+
+  const iframe = document.createElement("iframe");
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  iframe.srcdoc = docHtml;
+
+  const cleanup = () => {
+    window.setTimeout(() => iframe.remove(), 1500);
+  };
+
+  iframe.onload = () => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } finally {
+      cleanup();
+    }
+  };
+
+  document.body.appendChild(iframe);
 }
 
 /** Record an admin action to the activity log (best-effort, non-blocking). */

@@ -55,6 +55,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  escapeHtml,
   exportCsv,
   formatDate,
   formatDateTime,
@@ -201,6 +202,10 @@ function QuotesAdmin() {
     if (!draft.customer_name.trim() || !draft.email.trim()) {
       return toast.error("Customer name and email are required.");
     }
+    const parsedQty = draft.quantity.trim() ? Number(draft.quantity) : null;
+    if (parsedQty !== null && (!Number.isFinite(parsedQty) || parsedQty <= 0)) {
+      return toast.error("Quantity must be a positive number.");
+    }
     const { data, error } = await supabase
       .from("quotes")
       .insert({
@@ -210,7 +215,7 @@ function QuotesAdmin() {
         phone: draft.phone.trim() || null,
         product_name: draft.product_name.trim() || null,
         category: draft.category.trim() || null,
-        quantity: draft.quantity ? Number(draft.quantity) : null,
+        quantity: parsedQty,
         dimensions: draft.dimensions.trim() || null,
         delivery_location: draft.delivery_location.trim() || null,
         urgency: draft.urgency,
@@ -295,26 +300,29 @@ function QuotesAdmin() {
   }
 
   function printQuote(q: Quote) {
+    const notesHtml = q.notes
+      ? `<p style="margin-top:24px"><strong>Notes:</strong><br/>${escapeHtml(q.notes).replaceAll("\n", "<br/>")}</p>`
+      : "";
     printHtml(
-      `Quote ${q.quote_number}`,
+      `Quote ${q.quote_number ?? ""}`,
       `
       <div class="row">
         <div><h1>IZEMS Global Resources</h1><p class="muted">Rose of Sharon Plaza, Ikotun, Lagos, Nigeria</p></div>
-        <div style="text-align:right"><h2 style="margin:0;color:#0b3d91">QUOTATION</h2><p class="muted">${q.quote_number}<br/>${formatDate(q.created_at)}</p></div>
+        <div style="text-align:right"><h2 style="margin:0;color:#0b3d91">QUOTATION</h2><p class="muted">${escapeHtml(q.quote_number)}<br/>${escapeHtml(formatDate(q.created_at))}</p></div>
       </div>
       <div class="row" style="margin-top:24px">
-        <div><strong>Bill To</strong><br/>${q.customer_name}<br/>${q.company ?? ""}<br/>${q.email}<br/>${q.phone ?? ""}</div>
-        <div><strong>Status</strong><br/><span class="badge">${humanize(q.status)}</span><br/><br/><strong>Urgency:</strong> ${humanize(q.urgency)}</div>
+        <div><strong>Bill To</strong><br/>${escapeHtml(q.customer_name)}<br/>${escapeHtml(q.company)}<br/>${escapeHtml(q.email)}<br/>${escapeHtml(q.phone)}</div>
+        <div><strong>Status</strong><br/><span class="badge">${escapeHtml(humanize(q.status))}</span><br/><br/><strong>Urgency:</strong> ${escapeHtml(humanize(q.urgency))}</div>
       </div>
       <table>
         <thead><tr><th>Product</th><th>Category</th><th>Quantity</th><th>Dimensions</th><th>Delivery</th></tr></thead>
         <tbody><tr>
-          <td>${q.product_name ?? "—"}</td><td>${q.category ?? "—"}</td>
-          <td>${q.quantity ?? "—"}</td><td>${q.dimensions ?? "—"}</td>
-          <td>${q.delivery_location ?? "—"}</td>
+          <td>${escapeHtml(q.product_name) || "—"}</td><td>${escapeHtml(q.category) || "—"}</td>
+          <td>${escapeHtml(q.quantity) || "—"}</td><td>${escapeHtml(q.dimensions) || "—"}</td>
+          <td>${escapeHtml(q.delivery_location) || "—"}</td>
         </tr></tbody>
       </table>
-      ${q.notes ? `<p style="margin-top:24px"><strong>Notes:</strong><br/>${q.notes}</p>` : ""}
+      ${notesHtml}
       <p class="muted" style="margin-top:48px">Thank you for your business. This quotation is valid for 30 days from the date issued.</p>
       `,
     );
@@ -476,7 +484,7 @@ function QuotesAdmin() {
                 <TableCell className="hidden md:table-cell">
                   {q.product_name || "—"}
                 </TableCell>
-                <TableCell className="hidden lg:table-cell text-muted-foreground">
+                <TableCell className="hidden lg:table-cell tabular-nums text-muted-foreground">
                   {formatDate(q.created_at)}
                 </TableCell>
                 <TableCell>

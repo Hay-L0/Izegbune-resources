@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase/client";
 import { PageHeader } from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { ErrorState, LoadingState } from "@/components/ui/states";
 import { PasswordField } from "@/components/site/PasswordField";
 import { PasswordStrength } from "@/components/site/PasswordStrength";
 import { getMyAccess } from "@/lib/admin-users.functions";
@@ -66,26 +67,39 @@ function AccountPage() {
         description="Your sign-in details and password. The same login works locally and on the live site."
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
-          <h2 className="text-sm font-bold text-primary">Account details</h2>
-          <dl className="mt-4 grid gap-3 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">Name</dt>
-              <dd className="font-medium text-primary">{access.data?.fullName || "—"}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">Email</dt>
-              <dd className="font-medium text-primary">{access.data?.email || "—"}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">Access level</dt>
-              <dd className="font-medium text-primary">
-                {access.data?.isOwner ? "Owner" : (access.data?.roles ?? []).join(", ") || "—"}
-              </dd>
-            </div>
-          </dl>
-        </div>
+      {access.isLoading ? (
+        <LoadingState title="Loading account details…" />
+      ) : access.isError ? (
+        <ErrorState
+          title="Could not load account"
+          description={access.error instanceof Error ? access.error.message : "Failed to load account details."}
+          action={
+            <Button variant="outline" onClick={() => access.refetch()}>
+              Retry
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+            <h2 className="text-sm font-bold text-primary">Account details</h2>
+            <dl className="mt-4 grid gap-3 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">Name</dt>
+                <dd className="font-medium text-primary">{access.data?.fullName || "—"}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">Email</dt>
+                <dd className="font-medium text-primary">{access.data?.email || "—"}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">Access level</dt>
+                <dd className="font-medium capitalize text-primary">
+                  {access.data?.isOwner ? "Owner" : (access.data?.roles ?? []).join(", ") || "—"}
+                </dd>
+              </div>
+            </dl>
+          </div>
 
         <form
           onSubmit={handleChange}
@@ -130,7 +144,8 @@ function AccountPage() {
             {busy ? "Updating…" : "Update password"}
           </Button>
         </form>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

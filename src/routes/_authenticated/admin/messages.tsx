@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase/client";
 import { PageHeader } from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { EmptyState, LoadingState, StatusLabel } from "@/components/ui/states";
+import { EmptyState, ErrorState, LoadingState, StatusLabel } from "@/components/ui/states";
 import {
   Select,
   SelectContent,
@@ -15,6 +15,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/admin/messages")({
   component: MessagesAdmin,
@@ -37,12 +47,17 @@ const msgTone: Record<Msg["status"], "warning" | "info" | "success" | "neutral">
   archived: "neutral",
 };
 
+function safeMailtoHref(email: string): string {
+  return encodeURI(`mailto:${email.trim()}`);
+}
+
 function MessagesAdmin() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [deleting, setDeleting] = useState<Msg | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin-messages"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -77,11 +92,16 @@ function MessagesAdmin() {
     qc.invalidateQueries({ queryKey: ["admin-messages"] });
   }
 
-  async function remove(id: string) {
-    const { error } = await supabase.from("messages").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Message deleted");
-    qc.invalidateQueries({ queryKey: ["admin-messages"] });
+  async function confirmRemove() {
+    if (!deleting) return;
+    const { error } = await supabase.from("messages").delete().eq("id", deleting.id);
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success("Message deleted");
+      qc.invalidateQueries({ queryKey: ["admin-messages"] });
+    }
+    setDeleting(null);
   }
 
   return (
@@ -93,7 +113,10 @@ function MessagesAdmin() {
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Search
+            className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
           <Input
             placeholder="Search by sender, email or message…"
             value={search}
@@ -116,7 +139,17 @@ function MessagesAdmin() {
       </div>
 
       {isLoading && <LoadingState title="Loading messages…" />}
-      {!isLoading && filtered.length === 0 && (
+      {isError && (
+        <ErrorState
+          title="Could not load messages"
+          action={
+            <Button variant="outline" onClick={() => refetch()}>
+              Retry
+            </Button>
+          }
+        />
+      )}
+      {!isLoading && !isError && filtered.length === 0 && (
         <EmptyState
           icon={MessageSquare}
           title={data?.length ? "No matching messages" : "No messages yet"}
@@ -129,10 +162,7 @@ function MessagesAdmin() {
       )}
       <div className="grid gap-4">
         {filtered.map((m) => (
-          <div
-            key={m.id}
-            className="rounded-xl border border-border bg-card p-5"
-          >
+          <div key={m.id} className="rounded-xl border border-border bg-card p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -140,11 +170,11 @@ function MessagesAdmin() {
                   <StatusLabel tone={msgTone[m.status]}>{m.status}</StatusLabel>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-4 text-sm text-muted-foreground">
-                  <a href={`mailto:${m.email}`} className="hover:text-brand">
+                  <a href={safeMailtoHref(m.email)} className="hover:text-brand">
                     {m.email}
                   </a>
                   {m.phone && <span className="tabular-nums">{m.phone}</span>}
-                  <span>{new Date(m.created_at).toLocaleString()}</span>
+                  <span className="tabular-nums">{new Date(m.created_at).toLocaleString()}</span>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -163,26 +193,44 @@ function MessagesAdmin() {
                   </SelectContent>
                 </Select>
                 <Button size="icon" variant="ghost" asChild aria-label="Reply">
-                  <a href={`mailto:${m.email}`}>
+                  <a href={safeMailtoHref(m.email)}>
                     <Mail className="size-4" />
                   </a>
                 </Button>
                 <Button
                   size="icon"
                   variant="ghost"
-                  onClick={() => remove(m.id)}
-                  aria-label="Delete"
+                  onClick={() => setDeleting(m)}
+                  aria-label="Delete message"
                 >
                   <Trash2 className="size-4 text-destructive" />
                 </Button>
               </div>
             </div>
-            <p className="mt-3 whitespace-pre-wrap text-sm text-foreground">
-              {m.message}
-            </p>
+            <p className="mt-3 whitespace-pre-wrap text-sm text-foreground">{m.message}</p>
           </div>
         ))}
       </div>
+
+      <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete message?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently remove the inquiry from {deleting?.name ?? "this sender"}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmRemove}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

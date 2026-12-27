@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Search, MessageSquareText } from "lucide-react";
 import type { CatalogCategory, CatalogProduct } from "@/lib/catalog.functions";
 import { whatsappLink } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { Reveal } from "@/components/site/Reveal";
 import { ProductImage } from "@/components/site/ProductImage";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function ProductsSection({ categories, products }: Props) {
+  const settings = useSiteSettings();
   const [activeCat, setActiveCat] = useState<string>("all");
   const [query, setQuery] = useState("");
 
@@ -131,6 +133,7 @@ export function ProductsSection({ categories, products }: Props) {
                         <a
                           href={whatsappLink(
                             `Hello, I'd like a quote for ${product.name}.`,
+                            settings.whatsappNumber,
                           )}
                           target="_blank"
                           rel="noopener noreferrer"

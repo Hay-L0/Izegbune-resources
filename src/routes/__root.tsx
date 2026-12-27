@@ -12,13 +12,18 @@ import { useEffect, type ReactNode } from "react";
 
 import { MotionConfig } from "motion/react";
 
-import { siteConfig } from "@/lib/site-config";
+import {
+  PUBLIC_SITE_SETTING_KEYS,
+  resolvePublicSiteConfig,
+  toTelHref,
+} from "@/lib/site-config";
 import { publishAreaServed } from "@/lib/company-claims";
 import appCss from "../styles.css?url";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { RouteProgressBar } from "@/components/site/RouteProgressBar";
+import { SiteSettingsProvider } from "@/components/site/SiteSettingsProvider";
 
 function NotFoundComponent() {
   return (
@@ -80,67 +85,96 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      {
-        title:
-          "IZEMS Global Resources Ltd | Premium Steel & Building Materials in Nigeria",
-      },
-      {
-        name: "description",
-        content: siteConfig.description,
-      },
-      {
-        name: "keywords",
-        content:
-          "steel supplier Nigeria, steel pipes, construction materials Lagos, structural steel Nigeria, H-beams, rebar, galvanized pipes",
-      },
-      { name: "author", content: "IZEMS Global Resources Ltd" },
-      { name: "theme-color", content: "#0b3d91" },
-      { property: "og:site_name", content: "IZEMS Global Resources Ltd" },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "apple-touch-icon", href: "/favicon.svg" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      {
-        rel: "preconnect",
-        href: "https://fonts.gstatic.com",
-        crossOrigin: "anonymous",
-      },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap",
-      },
-    ],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Organization",
-          name: "IZEMS Global Resources Ltd",
-          description: siteConfig.description,
-          // Only published once delivery coverage is confirmed (company-claims.ts).
-          ...(publishAreaServed() ? { areaServed: "NG" } : {}),
-          knowsAbout: [
-            "Steel pipes",
-            "Structural steel",
-            "Building materials",
-            "Steel supply",
-          ],
-        }),
-      },
-    ],
-  }),
+  loader: async () => {
+    try {
+      const { getSiteSettings } = await import("@/lib/catalog.functions");
+      const raw = await getSiteSettings();
+      const filtered: Record<string, string> = {};
+      for (const key of PUBLIC_SITE_SETTING_KEYS) {
+        if (raw[key] != null) filtered[key] = raw[key];
+      }
+      return { siteSettings: filtered };
+    } catch {
+      return { siteSettings: {} as Record<string, string> };
+    }
+  },
+  staleTime: 5 * 60_000,
+  head: ({ loaderData }) => {
+    const resolved = resolvePublicSiteConfig(loaderData?.siteSettings);
+    const jsonLdTelephones = resolved.phones.map((p) =>
+      toTelHref(p.display).replace(/^tel:/, ""),
+    );
+
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        {
+          title:
+            `${resolved.name} | Premium Steel & Building Materials in Nigeria`,
+        },
+        {
+          name: "description",
+          content: resolved.description,
+        },
+        {
+          name: "keywords",
+          content:
+            "steel supplier Nigeria, steel pipes, construction materials Lagos, structural steel Nigeria, H-beams, rebar, galvanized pipes",
+        },
+        { name: "author", content: resolved.name },
+        { name: "theme-color", content: "#0b3d91" },
+        { property: "og:site_name", content: resolved.name },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+      links: [
+        {
+          rel: "stylesheet",
+          href: appCss,
+        },
+        { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+        { rel: "apple-touch-icon", href: "/favicon.svg" },
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        {
+          rel: "preconnect",
+          href: "https://fonts.gstatic.com",
+          crossOrigin: "anonymous",
+        },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap",
+        },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: resolved.name,
+            description: resolved.description,
+            email: resolved.email,
+            telephone: jsonLdTelephones,
+            address: {
+              "@type": "PostalAddress",
+              streetAddress: resolved.address,
+              addressLocality: "Lagos",
+              addressCountry: "NG",
+            },
+            // Only published once delivery coverage is confirmed (company-claims.ts).
+            ...(publishAreaServed() ? { areaServed: "NG" } : {}),
+            knowsAbout: [
+              "Steel pipes",
+              "Structural steel",
+              "Building materials",
+              "Steel supply",
+            ],
+          }),
+        },
+      ],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -163,6 +197,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const { siteSettings } = Route.useLoaderData();
+  const resolvedSiteConfig = resolvePublicSiteConfig(siteSettings);
   const router = useRouter();
 
   // Keep the router/cache in sync with real identity transitions only.
@@ -183,14 +219,16 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <MotionConfig reducedMotion="user">
-        <TooltipProvider delayDuration={200}>
-          <RouteProgressBar />
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-          <Toaster richColors position="top-center" />
-        </TooltipProvider>
-      </MotionConfig>
+      <SiteSettingsProvider value={resolvedSiteConfig}>
+        <MotionConfig reducedMotion="user">
+          <TooltipProvider delayDuration={200}>
+            <RouteProgressBar />
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+            <Toaster richColors position="top-center" />
+          </TooltipProvider>
+        </MotionConfig>
+      </SiteSettingsProvider>
     </QueryClientProvider>
   );
 }

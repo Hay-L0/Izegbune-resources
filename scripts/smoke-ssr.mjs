@@ -26,8 +26,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // that leaves no HTML at all.
 const checks = [
   ["/", [200]],
+  ["/contact", [200]],
   ["/privacy", [200]],
   ["/terms", [200]],
+  ["/cookies", [200]],
   ["/auth", [200]],
   ["/sitemap.xml", [200]],
   ["/products", [200, 500]],

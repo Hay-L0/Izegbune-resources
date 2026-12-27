@@ -3,6 +3,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, Check, FileSpreadsheet, MessageCircle, MessageSquareText } from "lucide-react";
 import type { ProductCardData } from "@/lib/catalog.functions";
 import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import {
   CatalogLoading,
   CatalogRouteError,
@@ -90,6 +91,7 @@ export const Route = createFileRoute("/products/$slug")({
 });
 
 function ProductPage() {
+  const settings = useSiteSettings();
   const { product, category, related } = Route.useLoaderData();
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [relatedQuote, setRelatedQuote] = useState<QuoteProduct | null>(null);
@@ -200,7 +202,10 @@ function ProductPage() {
                 <span>Full Quotation Form</span>
               </Link>
               <a
-                href={whatsappLink(`Hello IZEMS, I'd like a quote for ${product.name}.`)}
+                href={whatsappLink(
+                  `Hello IZEMS, I'd like a quote for ${product.name}.`,
+                  settings.whatsappNumber,
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-sm border border-border-strong bg-surface px-6 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

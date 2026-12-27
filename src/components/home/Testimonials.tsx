@@ -87,15 +87,30 @@ const testimonials: Testimonial[] = [
 
 const COUNT = testimonials.length;
 const STEP_RAD = (Math.PI * 2) / COUNT;
-/** Smooth brisk clockwise rotation (~2.8s per testimonial pass, full loop ~22.4s). */
-const ORBIT_SPEED_RAD = 0.28;
-const MOBILE_ROTATE_MS = 3400;
-const RESUME_DELAY_MS = 1600;
+/** Slow, slow-reader-friendly clockwise rotation (~14.5s per testimonial pass). */
+const ORBIT_SPEED_RAD = 0.046;
+const MOBILE_ROTATE_MS = 14000;
+const RESUME_DELAY_MS = 2500;
 const RING_RADIUS = 21;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 const DEFAULT_RX = 435;
 const DEFAULT_RY = 96;
+
+const MOBILE_CARD_VARIANTS = {
+  enter: ({ dir, reduced }: { dir: number; reduced: boolean }) => ({
+    opacity: 0,
+    x: reduced ? 0 : dir * 36,
+  }),
+  center: {
+    opacity: 1,
+    x: 0,
+  },
+  exit: ({ dir, reduced }: { dir: number; reduced: boolean }) => ({
+    opacity: 0,
+    x: reduced ? 0 : dir * -36,
+  }),
+};
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
@@ -115,16 +130,19 @@ function normalizeSignedAngle(rad: number): number {
  * Computes continuous clockwise elliptical 3D depth metrics for the coverflow showcase.
  * Increasing `orbitAngle` advances testimonials smoothly clockwise:
  *   front spotlight -> left wing -> softly blurred upper-back arc -> right wing -> front spotlight.
+ * Scale, opacity, and blur share a unified smoothstep curve so cards never look staggered.
  */
 function computeCoverflowOrbit(index: number, orbitAngle: number, rx: number, ry: number) {
   const theta = orbitAngle - index * STEP_RAD;
-  const x = Math.round(-rx * Math.sin(theta) * 100) / 100;
-  const y = Math.round(ry * Math.cos(theta) * 100) / 100;
+  const x = -rx * Math.sin(theta);
+  const y = ry * Math.cos(theta);
   const frontness = (1 + Math.cos(theta)) / 2; // 1 = front spotlight, 0 = far back
-  const scale = Math.round((0.64 + 0.36 * Math.pow(frontness, 1.15)) * 1000) / 1000;
-  const opacity = Math.round((0.28 + 0.72 * Math.pow(frontness, 1.35)) * 1000) / 1000;
-  const blurPx = frontness > 0.88 ? 0 : Math.round((1 - frontness) * 1.8 * 100) / 100;
-  const zIndex = Math.round(10 + 30 * frontness);
+  const eased = frontness * frontness * (3 - 2 * frontness);
+  const scale = 0.66 + 0.34 * eased;
+  const opacity = 0.3 + 0.7 * eased;
+  const blurFactor = Math.max(0, 1 - eased * 1.12);
+  const blurPx = blurFactor * blurFactor * 1.6;
+  const zIndex = Math.round(10 + 30 * eased);
   return { x, y, frontness, scale, opacity, blurPx, zIndex };
 }
 
@@ -133,8 +151,8 @@ function computeCoverflowOrbit(index: number, orbitAngle: number, rx: number, ry
  * Combines the original sky-blue coverflow design (pill eyebrow, bold royal-navy
  * title, spacious rounded white cards with #eef4fc quote badge, 5 gold stars,
  * hairline divider, cobalt initials badge + verified check, and blurred flanking
- * background depth — with no dots, no orbit rings, and no center logo) with the
- * smooth, brisk continuous clockwise orbital rotation.
+ * background depth — with no dots, no orbit rings, and no center logo) with
+ * calm, fluid continuous clockwise orbital rotation.
  */
 export function Testimonials() {
   const [active, setActive] = useState(0);
@@ -154,6 +172,7 @@ export function Testimonials() {
   const orbitAngleRef = useRef(0);
   const currentVelocityRef = useRef(ORBIT_SPEED_RAD);
   const snapTargetRef = useRef<number | null>(null);
+  const boostProgressRef = useRef<number[]>(Array.from({ length: COUNT }, () => 0));
   const radiiRef = useRef(radii);
   const hoveredRef = useRef<number | null>(null);
   const focusedRef = useRef<number | null>(null);
@@ -224,9 +243,7 @@ export function Testimonials() {
       for (let i = 0; i < COUNT; i++) {
         const el = cardRefs.current[i];
         const m = computeCoverflowOrbit(i, angle, rx, ry);
-        const isHovered = hoveredRef.current === i;
-        const isFocused = focusedRef.current === i;
-        const boost = isHovered || isFocused;
+        const boost = boostProgressRef.current[i] ?? 0;
 
         if (m.frontness > bestFrontness) {
           bestFrontness = m.frontness;
@@ -234,14 +251,14 @@ export function Testimonials() {
         }
 
         if (el) {
-          const finalScale = boost ? Math.max(m.scale, 1) : m.scale;
-          const finalOpacity = boost ? 1 : m.opacity;
-          const finalBlur = boost ? 0 : m.blurPx;
-          const finalZ = boost ? 50 : m.zIndex;
+          const finalScale = m.scale + (Math.max(m.scale, 1) - m.scale) * boost;
+          const finalOpacity = m.opacity + (1 - m.opacity) * boost;
+          const finalBlur = m.blurPx * (1 - boost);
+          const finalZ = boost > 0.25 ? 50 : m.zIndex;
 
-          el.style.transform = `translate3d(calc(-50% + ${m.x}px), calc(-50% + ${m.y}px), 0) scale(${finalScale})`;
-          el.style.opacity = String(finalOpacity);
-          el.style.filter = finalBlur > 0.05 ? `blur(${finalBlur}px)` : "none";
+          el.style.transform = `translate3d(calc(-50% + ${m.x.toFixed(2)}px), calc(-50% + ${m.y.toFixed(2)}px), 0) scale(${finalScale.toFixed(4)})`;
+          el.style.opacity = finalOpacity.toFixed(3);
+          el.style.filter = finalBlur > 0.04 ? `blur(${finalBlur.toFixed(2)}px)` : "none";
           el.style.zIndex = String(finalZ);
         }
       }
@@ -263,20 +280,38 @@ export function Testimonials() {
       const dt = Math.min((now - lastTime) / 1000, 0.08);
       lastTime = now;
 
+      // Smoothly interpolate hover/focus emphasis per card without jarring snaps
+      const boostBlend = 1 - Math.exp(-dt * 8.5);
+      for (let i = 0; i < COUNT; i++) {
+        const targetBoost = hoveredRef.current === i || focusedRef.current === i ? 1 : 0;
+        const curr = boostProgressRef.current[i] ?? 0;
+        boostProgressRef.current[i] =
+          Math.abs(targetBoost - curr) < 0.002
+            ? targetBoost
+            : curr + (targetBoost - curr) * boostBlend;
+      }
+
       if (snapTargetRef.current !== null) {
         const diff = snapTargetRef.current - orbitAngleRef.current;
-        if (Math.abs(diff) < 0.004) {
+        if (Math.abs(diff) < 0.0025) {
           orbitAngleRef.current = snapTargetRef.current;
           snapTargetRef.current = null;
           currentVelocityRef.current = 0;
         } else {
-          orbitAngleRef.current += diff * Math.min(1, dt * 7.5);
+          const snapBlend = 1 - Math.exp(-dt * 5.2);
+          orbitAngleRef.current += diff * snapBlend;
         }
       } else {
         const paused = hoveredRef.current !== null || focusedRef.current !== null;
-        const targetVel = paused ? 0 : ORBIT_SPEED_RAD;
-        currentVelocityRef.current +=
-          (targetVel - currentVelocityRef.current) * Math.min(1, dt * 6);
+        // Ease clockwise speed gently down when a card sits directly in front so slow readers can finish reading easily
+        const centerProximity = Math.max(
+          0,
+          Math.cos((orbitAngleRef.current % STEP_RAD) - STEP_RAD / 2),
+        );
+        const readingFactor = 1 - 0.35 * (1 - centerProximity);
+        const targetVel = paused ? 0 : ORBIT_SPEED_RAD * readingFactor;
+        const velBlend = 1 - Math.exp(-dt * 3.8);
+        currentVelocityRef.current += (targetVel - currentVelocityRef.current) * velBlend;
         orbitAngleRef.current += currentVelocityRef.current * dt;
       }
 
@@ -286,9 +321,31 @@ export function Testimonials() {
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [prefersReducedMotion, inView, radii, hoveredIdx, focusedIdx]);
+  }, [prefersReducedMotion, inView, radii]);
 
-  // Mobile brisk clockwise timer sweep around the quote badge
+  // Keep reduced-motion card spotlight & hover/focus synced without continuous motion
+  useEffect(() => {
+    if (!prefersReducedMotion) return;
+    const { rx, ry } = radiiRef.current;
+    for (let i = 0; i < COUNT; i++) {
+      const el = cardRefs.current[i];
+      if (!el) continue;
+      const m = computeCoverflowOrbit(i, orbitAngleRef.current, rx, ry);
+      const boost = hoveredIdx === i || focusedIdx === i ? 1 : 0;
+      boostProgressRef.current[i] = boost;
+      const finalScale = m.scale + (Math.max(m.scale, 1) - m.scale) * boost;
+      const finalOpacity = m.opacity + (1 - m.opacity) * boost;
+      const finalBlur = m.blurPx * (1 - boost);
+      const finalZ = boost > 0.25 ? 50 : m.zIndex;
+
+      el.style.transform = `translate3d(calc(-50% + ${m.x.toFixed(2)}px), calc(-50% + ${m.y.toFixed(2)}px), 0) scale(${finalScale.toFixed(4)})`;
+      el.style.opacity = finalOpacity.toFixed(3);
+      el.style.filter = finalBlur > 0.04 ? `blur(${finalBlur.toFixed(2)}px)` : "none";
+      el.style.zIndex = String(finalZ);
+    }
+  }, [prefersReducedMotion, active, hoveredIdx, focusedIdx, radii]);
+
+  // Mobile calm clockwise timer sweep around the quote badge
   useEffect(() => {
     const syncRing = (ratio: number) => {
       const clamped = Math.max(0, Math.min(1, ratio));
@@ -445,9 +502,9 @@ export function Testimonials() {
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
                 style={{
-                  transform: `translate3d(calc(-50% + ${initial.x}px), calc(-50% + ${initial.y}px), 0) scale(${initial.scale})`,
+                  transform: `translate3d(calc(-50% + ${initial.x.toFixed(2)}px), calc(-50% + ${initial.y.toFixed(2)}px), 0) scale(${initial.scale.toFixed(4)})`,
                   opacity: initial.opacity,
-                  filter: initial.blurPx > 0.05 ? `blur(${initial.blurPx}px)` : "none",
+                  filter: initial.blurPx > 0.04 ? `blur(${initial.blurPx.toFixed(2)}px)` : "none",
                   zIndex: initial.zIndex,
                 }}
                 className={cn(
@@ -476,7 +533,7 @@ export function Testimonials() {
         </div>
 
         {/* ============================================================
-            MOBILE (<md): Original Card Concept with Fast Clockwise Rotation
+            MOBILE (<md): Original Card Concept with Calm Clockwise Rotation
            ============================================================ */}
         <div className="mt-10 md:hidden">
           <div
@@ -487,13 +544,23 @@ export function Testimonials() {
             aria-live="off"
             className="touch-pan-y relative overflow-hidden rounded-2xl border border-brand-navy/10 bg-surface p-6 shadow-[0_18px_40px_-14px_rgba(11,61,145,0.16)] sm:p-8"
           >
-            <AnimatePresence mode="wait" custom={direction} initial={false}>
+            <AnimatePresence
+              mode="popLayout"
+              custom={{ dir: direction, reduced: prefersReducedMotion }}
+              initial={false}
+            >
               <motion.article
                 key={active}
-                initial={{ opacity: 0, x: direction * 28 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: direction * -28 }}
-                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                custom={{ dir: direction, reduced: prefersReducedMotion }}
+                variants={MOBILE_CARD_VARIANTS}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0.15, ease: "easeOut" }
+                    : { duration: 0.7, ease: [0.22, 1, 0.36, 1] }
+                }
               >
                 <CardInner item={current} ringRef={mobileRingCircleRef} />
               </motion.article>

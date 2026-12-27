@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import logo from "@/assets/izems-logo.png";
 import { claims, resolveClaim } from "@/lib/company-claims";
-import { footerProductLinks, navLinks, siteConfig, whatsappLink } from "@/lib/site-config";
+import { footerProductLinks, navLinks, whatsappLink } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { subscribeNewsletter } from "@/lib/contact.functions";
 import { SiteNavLink } from "@/components/site/SiteNavLink";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,7 @@ type SubscribeState =
  * - Tier 3: Legal links & dynamic copyright baseline.
  */
 export function SiteFooter() {
+  const settings = useSiteSettings();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<SubscribeState>({ status: "idle" });
@@ -94,7 +96,7 @@ export function SiteFooter() {
           <div className="lg:col-span-6">
             <Link
               to="/"
-              aria-label={`${siteConfig.name} home`}
+              aria-label={`${settings.name} home`}
               className="inline-flex items-center gap-3.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
             >
               <img
@@ -106,34 +108,37 @@ export function SiteFooter() {
               />
               <span>
                 <span className="block font-display text-xl font-extrabold leading-tight tracking-tight text-white">
-                  {siteConfig.shortName}
+                  {settings.shortName}
                 </span>
                 <span className="block text-xs font-medium text-brand-sky">
-                  Global Resources Ltd
+                  {settings.name}
                 </span>
               </span>
             </Link>
 
             <p className="mt-5 max-w-[48ch] text-base leading-relaxed text-white/80">
-              {siteConfig.description ||
+              {settings.description ||
                 "Steel pipes, structural beams, sheets and industrial building materials supplied for construction and fabrication projects."}
             </p>
 
             {/* Immediate direct contact strip */}
-            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-white/75 sm:text-sm">
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/75 sm:text-sm">
+              {settings.phones.map((p) => (
+                <a
+                  key={`${p.label}-${p.href}`}
+                  href={p.href}
+                  className="inline-flex min-h-9 items-center gap-2 font-medium tabular-nums text-white hover:text-brand-sky"
+                >
+                  <Phone className="size-3.5 text-brand-sky" aria-hidden />
+                  <span>{p.display}</span>
+                </a>
+              ))}
               <a
-                href={siteConfig.phoneHref}
-                className="inline-flex min-h-9 items-center gap-2 font-medium tabular-nums text-white hover:text-brand-sky"
-              >
-                <Phone className="size-3.5 text-brand-sky" aria-hidden />
-                <span>{siteConfig.phone}</span>
-              </a>
-              <a
-                href={`mailto:${siteConfig.email}`}
+                href={`mailto:${settings.email}`}
                 className="inline-flex min-h-9 items-center gap-2 break-all text-white/85 hover:text-brand-sky"
               >
                 <Mail className="size-3.5 text-brand-sky" aria-hidden />
-                <span>{siteConfig.email}</span>
+                <span>{settings.email}</span>
               </a>
             </div>
           </div>
@@ -256,36 +261,52 @@ export function SiteFooter() {
             <ul className="mt-4 space-y-3 text-sm text-white/78">
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-brand-sky" aria-hidden />
-                <span className="leading-relaxed">{siteConfig.address}</span>
+                <span className="leading-relaxed">{settings.address}</span>
               </li>
-              <li className="flex items-center gap-2.5">
-                <Phone className="size-4 shrink-0 text-brand-sky" aria-hidden />
-                <a
-                  href={siteConfig.phoneHref}
-                  className={cn(linkClass, "min-h-0 tabular-nums")}
-                >
-                  {siteConfig.phone}
-                </a>
+              <li className="flex items-start gap-2.5">
+                <Phone className="mt-0.5 size-4 shrink-0 text-brand-sky" aria-hidden />
+                <div className="space-y-1">
+                  {settings.phones.map((p) => (
+                    <div key={`${p.label}-${p.href}`}>
+                      <a
+                        href={p.href}
+                        className={cn(linkClass, "min-h-0 tabular-nums")}
+                      >
+                        <span>{p.display}</span>
+                        <span className="ml-1.5 text-xs text-white/60">({p.label})</span>
+                      </a>
+                    </div>
+                  ))}
+                </div>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="size-4 shrink-0 text-brand-sky" aria-hidden />
                 <a
-                  href={`mailto:${siteConfig.email}`}
+                  href={`mailto:${settings.email}`}
                   className={cn(linkClass, "min-h-0 break-all")}
                 >
-                  {siteConfig.email}
+                  {settings.email}
                 </a>
               </li>
-              <li className="flex items-center gap-2.5">
-                <MessageCircle className="size-4 shrink-0 text-whatsapp" aria-hidden />
-                <a
-                  href={whatsappLink()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(linkClass, "min-h-0 font-medium text-white")}
-                >
-                  Chat on WhatsApp
-                </a>
+              <li className="flex items-start gap-2.5">
+                <MessageCircle className="mt-0.5 size-4 shrink-0 text-whatsapp" aria-hidden />
+                <div className="space-y-1">
+                  {settings.whatsappNumbers.map((w) => (
+                    <div key={`${w.label}-${w.number}`}>
+                      <a
+                        href={whatsappLink(undefined, w.number)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(linkClass, "min-h-0 font-medium tabular-nums text-white")}
+                      >
+                        <span>{w.display}</span>
+                        <span className="ml-1.5 text-xs font-normal text-white/60">
+                          ({w.label})
+                        </span>
+                      </a>
+                    </div>
+                  ))}
+                </div>
               </li>
               {hours && (
                 <li className="flex items-start gap-2.5">
@@ -306,7 +327,7 @@ export function SiteFooter() {
                 Send your material schedule
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-white/75">
-                Share product types, sizes and quantities with {siteConfig.founder.name} and our
+                Share product types, sizes and quantities with {settings.founder.name} and our
                 commercial team for current pricing.
               </p>
             </div>
@@ -336,12 +357,15 @@ export function SiteFooter() {
         {/* Tier 3: Legal & Copyright Baseline */}
         <div className="flex flex-col items-center justify-between gap-4 border-t border-white/12 pt-6 text-center text-xs text-white/65 sm:flex-row sm:text-left">
           <p>
-            © {new Date().getUTCFullYear()} {siteConfig.name}. All rights reserved.
+            © {new Date().getUTCFullYear()} {settings.name}. All rights reserved.
           </p>
           <nav
             aria-label="Legal"
             className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2"
           >
+            <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-brand-sky">
+              Legal
+            </span>
             <Link
               to="/privacy"
               className="rounded-sm py-1 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
@@ -353,6 +377,12 @@ export function SiteFooter() {
               className="rounded-sm py-1 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
             >
               Terms &amp; Conditions
+            </Link>
+            <Link
+              to="/cookies"
+              className="rounded-sm py-1 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+            >
+              Cookie Policy
             </Link>
             <Link
               to="/contact"

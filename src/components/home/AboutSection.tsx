@@ -7,7 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import aboutBg from "@/assets/about-bg.jpg";
 import { claims, resolveClaim } from "@/lib/company-claims";
 import { homeProductCategories } from "@/lib/home-media";
-import { siteConfig } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { cn } from "@/lib/utils";
 
 type FocusKey = "positioning" | "sourcing" | "location";
@@ -28,6 +28,7 @@ const FOCUS_TABS: readonly { key: FocusKey; label: string }[] = [
  *   company dossier highlighting verified supply ranges and verified claims.
  */
 export function AboutSection() {
+  const settings = useSiteSettings();
   const sectionRef = useRef<HTMLElement>(null);
   const [focusKey, setFocusKey] = useState<FocusKey>("positioning");
   const tabId = useId();
@@ -90,7 +91,7 @@ export function AboutSection() {
             />
             <div>
               <p className="text-xs font-semibold tracking-[0.04em] text-brand sm:text-[13px]">
-                Company identity · {siteConfig.name}
+                Company identity · {settings.name}
               </p>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 Steel stockists and commercial building material suppliers.
@@ -123,7 +124,7 @@ export function AboutSection() {
 
           <div className="lg:col-span-5">
             <p className="text-base leading-[1.68] text-foreground/85 sm:text-lg">
-              {siteConfig.name} supplies structural sections, pipes, sheets and bars to active
+              {settings.name} supplies structural sections, pipes, sheets and bars to active
               sites, fabrication workshops and resellers. {aboutText}
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -273,20 +274,25 @@ export function AboutSection() {
                         Ikotun trade desk and direct lines
                       </h3>
                       <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
-                        Visit us at {siteConfig.address}, email{" "}
+                        Visit us at {settings.address}, email{" "}
                         <a
-                          href={`mailto:${siteConfig.email}`}
+                          href={`mailto:${settings.email}`}
                           className="font-medium text-brand hover:underline"
                         >
-                          {siteConfig.email}
+                          {settings.email}
                         </a>
                         , or call{" "}
-                        <a
-                          href={siteConfig.phoneHref}
-                          className="font-semibold tabular-nums text-brand hover:underline"
-                        >
-                          {siteConfig.phone}
-                        </a>{" "}
+                        {settings.phones.map((p, idx) => (
+                          <span key={`${p.label}-${p.href}`}>
+                            {idx > 0 && " / "}
+                            <a
+                              href={p.href}
+                              className="font-semibold tabular-nums text-brand hover:underline"
+                            >
+                              {p.display}
+                            </a>
+                          </span>
+                        ))}{" "}
                         for current stock enquiries.
                       </p>
                     </motion.div>

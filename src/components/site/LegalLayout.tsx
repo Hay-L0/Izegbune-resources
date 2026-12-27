@@ -1,24 +1,49 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { PublicPageShell } from "@/components/site/PublicPageShell";
 import { PageHeaderBand } from "@/components/site/PageHeaderBand";
 
 interface Props {
   title: string;
   updated: string;
+  description?: string;
   children: ReactNode;
 }
 
-export function LegalLayout({ title, updated, children }: Props) {
+export function LegalLayout({ title, updated, description, children }: Props) {
   return (
     <PublicPageShell>
       <PageHeaderBand
         crumbs={[{ label: "Home", to: "/" }, { label: title }]}
         eyebrow={`Legal & Compliance · Last updated ${updated}`}
         title={title}
-        description="Official terms and policies governing the use of the IZEMS Global Resources Ltd website and materials supply enquiries."
+        description={
+          description ??
+          "Policies and terms governing the use of the IZEMS Global Resources Ltd website, product catalogue, and supply enquiries."
+        }
       />
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
         <div className="legal-content space-y-8 text-muted-foreground">{children}</div>
+        <nav
+          aria-label="Related legal documents"
+          className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-6 text-xs font-medium text-muted-foreground"
+        >
+          <span className="font-mono uppercase tracking-[0.06em] text-brand-steel">
+            Legal Pages:
+          </span>
+          <Link to="/privacy" className="text-ink underline-offset-4 hover:text-brand hover:underline">
+            Privacy Policy
+          </Link>
+          <Link to="/terms" className="text-ink underline-offset-4 hover:text-brand hover:underline">
+            Terms &amp; Conditions
+          </Link>
+          <Link to="/cookies" className="text-ink underline-offset-4 hover:text-brand hover:underline">
+            Cookie Policy
+          </Link>
+          <Link to="/contact" className="text-ink underline-offset-4 hover:text-brand hover:underline">
+            Contact Us
+          </Link>
+        </nav>
       </div>
     </PublicPageShell>
   );

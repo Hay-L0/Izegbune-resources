@@ -13,7 +13,31 @@ export const siteConfig = {
   email: "francisizegbune@gmail.com",
   phone: "0803 318 5040",
   phoneHref: "tel:+2348033185040",
+  phones: [
+    {
+      label: "Primary Line",
+      display: "0803 318 5040",
+      href: "tel:+2348033185040",
+    },
+    {
+      label: "Line 2",
+      display: "0816 535 5768",
+      href: "tel:+2348165355768",
+    },
+  ],
   whatsappNumber: "2348033185040",
+  whatsappNumbers: [
+    {
+      label: "WhatsApp Line 1",
+      display: "0803 318 5040",
+      number: "2348033185040",
+    },
+    {
+      label: "WhatsApp Line 2",
+      display: "0901 330 8076",
+      number: "2349013308076",
+    },
+  ],
   address: "Rose of Sharon Plaza, Ikotun, Lagos, Nigeria",
   founder: {
     name: "Engr. Francis Izegbune",
@@ -48,10 +72,179 @@ export const footerProductLinks = [
   { label: "Rods & Bars", q: "rod" },
 ] as const;
 
-export function whatsappLink(message?: string) {
-  const base = `https://wa.me/${siteConfig.whatsappNumber}`;
+export function whatsappLink(
+  message?: string,
+  number: string = siteConfig.whatsappNumber,
+) {
+  const digits = toWhatsAppDigits(number) || siteConfig.whatsappNumber;
+  const base = `https://wa.me/${digits}`;
   const text =
     message ??
     "Hello IZEMS Global Resources, I would like to make an enquiry.";
   return `${base}?text=${encodeURIComponent(text)}`;
+}
+
+export const PUBLIC_SITE_SETTING_KEYS = [
+  "owner_image_url",
+  "company_name",
+  "business_email",
+  "primary_phone",
+  "additional_phones",
+  "whatsapp_numbers",
+  "business_address",
+] as const;
+
+export type PublicSiteSettingKey = (typeof PUBLIC_SITE_SETTING_KEYS)[number];
+
+export type ResolvedPhoneEntry = {
+  label: string;
+  display: string;
+  href: string;
+};
+
+export type ResolvedWhatsAppEntry = {
+  label: string;
+  display: string;
+  number: string;
+};
+
+export type ResolvedSiteConfig = {
+  name: string;
+  shortName: string;
+  tagline: string;
+  description: string;
+  email: string;
+  phone: string;
+  phoneHref: string;
+  phones: ResolvedPhoneEntry[];
+  additionalPhones: string[];
+  whatsappNumber: string;
+  whatsappNumbers: ResolvedWhatsAppEntry[];
+  address: string;
+  founder: {
+    name: string;
+    role: string;
+  };
+  ownerImageUrl: string | null;
+};
+
+/** Normalize a phone string into a `tel:` URI (defaults local 11-digit NG numbers to +234). */
+export function toTelHref(raw: string): string {
+  const trimmed = raw.trim();
+  const digits = trimmed.replace(/\D/g, "");
+  if (!digits) return siteConfig.phoneHref;
+  if (trimmed.startsWith("+")) return `tel:+${digits}`;
+  if (digits.startsWith("234") && digits.length >= 13) return `tel:+${digits}`;
+  if (digits.startsWith("0") && digits.length === 11) return `tel:+234${digits.slice(1)}`;
+  return `tel:${digits}`;
+}
+
+/** Normalize a WhatsApp phone string into wa.me international digits (defaults 11-digit NG 0xxx to 234xxx). */
+export function toWhatsAppDigits(raw: string): string {
+  const digits = raw.trim().replace(/\D/g, "");
+  if (!digits) return siteConfig.whatsappNumber;
+  if (digits.startsWith("0") && digits.length === 11) return `234${digits.slice(1)}`;
+  return digits;
+}
+
+/** Parse either a JSON string array or newline/comma-separated list of phone numbers. */
+export function parsePhoneList(raw: string | null | undefined): string[] {
+  if (!raw || !raw.trim()) return [];
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return Array.from(
+          new Set(
+            parsed
+              .map((item) => (typeof item === "string" ? item.trim() : ""))
+              .filter(Boolean),
+          ),
+        );
+      }
+    } catch {
+      /* fall back to delimiter split */
+    }
+  }
+  return Array.from(
+    new Set(
+      trimmed
+        .split(/[\n,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  );
+}
+
+/** Derive a short uppercase wordmark if the company name changed, keeping IZEMS as fallback. */
+function deriveShortName(companyName: string): string {
+  if (companyName.trim().toLowerCase().startsWith("izems")) return siteConfig.shortName;
+  const firstWord = companyName.trim().split(/\s+/)[0];
+  return firstWord || siteConfig.shortName;
+}
+
+/**
+ * Resolve public `site_settings` rows against static `siteConfig` defaults.
+ * Guarantees every public page works seamlessly even if `site_settings` is empty or unreachable.
+ */
+export function resolvePublicSiteConfig(
+  settings?: Record<string, string | null | undefined> | null,
+): ResolvedSiteConfig {
+  const map = settings ?? {};
+
+  const name = map.company_name?.trim() || siteConfig.name;
+  const email = map.business_email?.trim() || siteConfig.email;
+  const address = map.business_address?.trim() || siteConfig.address;
+  const primaryPhoneDisplay = map.primary_phone?.trim() || siteConfig.phone;
+
+  const hasAdditionalKey = Object.prototype.hasOwnProperty.call(map, "additional_phones");
+  const additionalPhones = hasAdditionalKey
+    ? parsePhoneList(map.additional_phones).filter((n) => n !== primaryPhoneDisplay)
+    : siteConfig.phones.slice(1).map((p) => p.display);
+
+  const phones: ResolvedPhoneEntry[] = [
+    {
+      label: "Primary Line",
+      display: primaryPhoneDisplay,
+      href: toTelHref(primaryPhoneDisplay),
+    },
+    ...additionalPhones.map((display, idx) => ({
+      label: `Line ${idx + 2}`,
+      display,
+      href: toTelHref(display),
+    })),
+  ];
+
+  const hasWhatsAppKey = Object.prototype.hasOwnProperty.call(map, "whatsapp_numbers");
+  const parsedWhatsApp = hasWhatsAppKey ? parsePhoneList(map.whatsapp_numbers) : [];
+  const whatsappDisplays =
+    parsedWhatsApp.length > 0
+      ? parsedWhatsApp
+      : siteConfig.whatsappNumbers.map((w) => w.display);
+
+  const whatsappNumbers: ResolvedWhatsAppEntry[] = whatsappDisplays.map((display, idx) => ({
+    label: `WhatsApp Line ${idx + 1}`,
+    display,
+    number: toWhatsAppDigits(display),
+  }));
+
+  const ownerImageUrl = map.owner_image_url?.trim() || null;
+
+  return {
+    name,
+    shortName: deriveShortName(name),
+    tagline: siteConfig.tagline,
+    description: siteConfig.description,
+    email,
+    phone: primaryPhoneDisplay,
+    phoneHref: toTelHref(primaryPhoneDisplay),
+    phones,
+    additionalPhones,
+    whatsappNumber: whatsappNumbers[0]?.number ?? siteConfig.whatsappNumber,
+    whatsappNumbers,
+    address,
+    founder: siteConfig.founder,
+    ownerImageUrl,
+  };
 }

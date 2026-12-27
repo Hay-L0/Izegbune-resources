@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { claims, resolveClaim } from "@/lib/company-claims";
 import { submitContact } from "@/lib/contact.functions";
 import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const initialForm = { name: "", email: "", phone: "", message: "" };
@@ -45,6 +46,7 @@ export const Route = createFileRoute("/contact")({
 });
 
 function ContactPage() {
+  const settings = useSiteSettings();
   const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<
@@ -111,7 +113,7 @@ function ContactPage() {
               </Link>
             </AnimatedButton>
             <a
-              href={whatsappLink()}
+              href={whatsappLink(undefined, settings.whatsappNumber)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-11 items-center justify-center gap-2 rounded-sm border border-border-strong bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -135,7 +137,7 @@ function ContactPage() {
                 Direct contact channels
               </h2>
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-                Every enquiry goes directly to {siteConfig.founder.name} and the IZEMS sales team.
+                Every enquiry goes directly to {settings.founder.name} and the IZEMS sales team.
               </p>
 
               <ul className="mt-8 divide-y divide-border border-y border-border">
@@ -145,31 +147,47 @@ function ContactPage() {
                     <div>
                       <p className="font-display text-sm font-bold text-ink">Office Address</p>
                       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                        {siteConfig.address}
+                        {settings.address}
                       </p>
                     </div>
                   </div>
                   <CopyButton
-                    value={siteConfig.address}
+                    value={settings.address}
                     label="Copy office address"
                     surface="light"
                   />
                 </li>
 
-                <li className="flex items-start justify-between gap-4 py-5">
+                <li className="py-5">
                   <div className="flex items-start gap-3.5">
                     <Phone className="mt-0.5 size-5 shrink-0 text-brand-steel" aria-hidden />
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <p className="font-display text-sm font-bold text-ink">Telephone</p>
-                      <a
-                        href={siteConfig.phoneHref}
-                        className="mt-1 inline-block text-sm font-semibold tabular-nums text-brand hover:underline"
-                      >
-                        {siteConfig.phone}
-                      </a>
+                      <ul className="mt-2 space-y-2">
+                        {settings.phones.map((p) => (
+                          <li
+                            key={`${p.label}-${p.href}`}
+                            className="flex items-center justify-between gap-3"
+                          >
+                            <a
+                              href={p.href}
+                              className="inline-flex items-baseline gap-2 text-sm font-semibold tabular-nums text-brand hover:underline"
+                            >
+                              <span>{p.display}</span>
+                              <span className="text-xs font-normal text-muted-foreground">
+                                ({p.label})
+                              </span>
+                            </a>
+                            <CopyButton
+                              value={p.display}
+                              label={`Copy ${p.label.toLowerCase()} ${p.display}`}
+                              surface="light"
+                            />
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   </div>
-                  <CopyButton value={siteConfig.phone} label="Copy phone number" surface="light" />
                 </li>
 
                 <li className="flex items-start justify-between gap-4 py-5">
@@ -178,29 +196,48 @@ function ContactPage() {
                     <div className="min-w-0">
                       <p className="font-display text-sm font-bold text-ink">Email</p>
                       <a
-                        href={`mailto:${siteConfig.email}`}
+                        href={`mailto:${settings.email}`}
                         className="mt-1 inline-block break-all text-sm font-medium text-brand hover:underline"
                       >
-                        {siteConfig.email}
+                        {settings.email}
                       </a>
                     </div>
                   </div>
-                  <CopyButton value={siteConfig.email} label="Copy email address" surface="light" />
+                  <CopyButton value={settings.email} label="Copy email address" surface="light" />
                 </li>
 
-                <li className="flex items-start gap-3.5 py-5">
-                  <MessageCircle className="mt-0.5 size-5 shrink-0 text-whatsapp" aria-hidden />
-                  <div>
-                    <p className="font-display text-sm font-bold text-ink">WhatsApp</p>
-                    <a
-                      href={whatsappLink()}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
-                    >
-                      <span>Start conversation on WhatsApp</span>
-                      <ArrowRight className="size-3.5" aria-hidden />
-                    </a>
+                <li className="py-5">
+                  <div className="flex items-start gap-3.5">
+                    <MessageCircle className="mt-0.5 size-5 shrink-0 text-whatsapp" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display text-sm font-bold text-ink">WhatsApp</p>
+                      <ul className="mt-2 space-y-2">
+                        {settings.whatsappNumbers.map((w) => (
+                          <li
+                            key={`${w.label}-${w.number}`}
+                            className="flex items-center justify-between gap-3"
+                          >
+                            <a
+                              href={whatsappLink(undefined, w.number)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums text-brand hover:underline"
+                            >
+                              <span>{w.display}</span>
+                              <span className="text-xs font-normal text-muted-foreground">
+                                ({w.label})
+                              </span>
+                              <ArrowRight className="size-3.5 shrink-0" aria-hidden />
+                            </a>
+                            <CopyButton
+                              value={w.display}
+                              label={`Copy ${w.label.toLowerCase()} ${w.display}`}
+                              surface="light"
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 </li>
 

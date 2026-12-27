@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { getQuoteFormToken, submitQuote } from "@/lib/quotes.functions";
 import { whatsappLink } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { CopyButton } from "@/components/ui/copy-button";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +73,7 @@ export function QuoteDialog({ product, open, onOpenChange }: Props) {
 }
 
 function QuoteForm({ product, onDone }: { product: QuoteProduct; onDone: () => void }) {
+  const settings = useSiteSettings();
   const [values, setValues] = useState<FormValues>(emptyValues);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
@@ -186,6 +188,7 @@ function QuoteForm({ product, onDone }: { product: QuoteProduct; onDone: () => v
               `Hello IZEMS, I just sent a quote request for ${product.name}${
                 reference ? ` (ref ${reference})` : ""
               }.`,
+              settings.whatsappNumber,
             )}
             target="_blank"
             rel="noopener noreferrer"
@@ -328,7 +331,10 @@ function QuoteForm({ product, onDone }: { product: QuoteProduct; onDone: () => v
               {serverError} You can also{" "}
               <a
                 className="font-semibold text-brand underline"
-                href={whatsappLink(`Hello IZEMS, I'd like a quote for ${product.name}.`)}
+                href={whatsappLink(
+                  `Hello IZEMS, I'd like a quote for ${product.name}.`,
+                  settings.whatsappNumber,
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
               >

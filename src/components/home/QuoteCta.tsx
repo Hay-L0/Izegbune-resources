@@ -3,7 +3,8 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, MessageCircle, Phone } from "
 import { motion } from "motion/react";
 import heroDetailSquare from "@/assets/images/hero_steel_detail_square_1798203667054.jpg";
 import { homeProductCategories } from "@/lib/home-media";
-import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { whatsappLink } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { ChromaticBeamEmblem } from "@/components/home/IndustrialGeometry";
 import { Button } from "@/components/ui/button";
 
@@ -25,6 +26,7 @@ function quickFillInquiry(label: string) {
  *   with a structured category quick-fill matrix connected to `#contact`.
  */
 export function QuoteCta() {
+  const settings = useSiteSettings();
   return (
     <section
       id="quote"
@@ -123,9 +125,9 @@ export function QuoteCta() {
                 size="xl"
                 className="whitespace-nowrap rounded-sm border-white/40 bg-white/[0.06] px-6 tabular-nums text-white hover:border-white hover:bg-white hover:text-ink focus-visible:ring-white focus-visible:ring-offset-brand-navy"
               >
-                <a href={siteConfig.phoneHref}>
+                <a href={settings.phoneHref}>
                   <Phone className="size-4" aria-hidden />
-                  {siteConfig.phone}
+                  {settings.phone}
                 </a>
               </Button>
 
@@ -134,12 +136,47 @@ export function QuoteCta() {
                 size="xl"
                 className="whitespace-nowrap rounded-sm border border-whatsapp bg-whatsapp px-6 text-white shadow-sm hover:border-whatsapp-hover hover:bg-whatsapp-hover focus-visible:ring-white focus-visible:ring-offset-brand-navy"
               >
-                <a href={whatsappLink()} target="_blank" rel="noopener noreferrer">
+                <a
+                  href={whatsappLink(undefined, settings.whatsappNumber)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <MessageCircle className="size-4" aria-hidden />
                   WhatsApp
                 </a>
               </Button>
             </div>
+
+            {(settings.phones.length > 1 || settings.whatsappNumbers.length > 1) && (
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-white/80">
+                {settings.phones.slice(1).map((p) => (
+                  <a
+                    key={`${p.label}-${p.href}`}
+                    href={p.href}
+                    className="inline-flex items-center gap-1.5 font-medium tabular-nums hover:text-white hover:underline"
+                  >
+                    <Phone className="size-3.5 text-brand-sky" aria-hidden />
+                    <span>
+                      {p.label}: {p.display}
+                    </span>
+                  </a>
+                ))}
+                {settings.whatsappNumbers.slice(1).map((w) => (
+                  <a
+                    key={`${w.label}-${w.number}`}
+                    href={whatsappLink(undefined, w.number)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-medium tabular-nums hover:text-white hover:underline"
+                  >
+                    <MessageCircle className="size-3.5 text-whatsapp" aria-hidden />
+                    <span>
+                      {w.label}: {w.display}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Right 5 cols: Structured Quick-Fill Material Matrix */}

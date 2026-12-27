@@ -9,7 +9,7 @@ import heroBeams from "@/assets/images/hero_structural_beams_1798145246614.jpg";
 import heroBars from "@/assets/images/hero_steel_bars_1798145247707.jpg";
 import heroPipes from "@/assets/hero-pipes.jpg";
 import { claims, resolveClaim } from "@/lib/company-claims";
-import { siteConfig } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import type { HomeRangeKey } from "@/lib/home-media";
 import { SteelProfileMark } from "@/components/home/IndustrialGeometry";
 import { cn } from "@/lib/utils";
@@ -93,6 +93,7 @@ const SPECTRUM_SLIDES: readonly HeroSpectrumSlide[] = [
  * - Entrance choreography via GSAP architectural plane unveil (`prefers-reduced-motion` safe).
  */
 export function HeroSlider() {
+  const settings = useSiteSettings();
   const heroRef = useRef<HTMLElement>(null);
   const [activeKey, setActiveKey] = useState<HeroRangeKey>("overview");
   const tabId = useId();
@@ -170,7 +171,7 @@ export function HeroSlider() {
     <section
       id="home"
       ref={heroRef}
-      aria-label={`${siteConfig.name} steel and building materials`}
+      aria-label={`${settings.name} steel and building materials`}
       className="izems-public relative overflow-hidden bg-brand-navy-darkest text-white"
     >
       {/* Top gradient scrim solely to guarantee SiteHeader white text legibility across the light-edge photograph */}
@@ -196,7 +197,7 @@ export function HeroSlider() {
               data-hero="text-step"
               className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tracking-[0.04em] text-brand-sky sm:text-[13px]"
             >
-              <span className="text-white">{siteConfig.name}</span>
+              <span className="text-white">{settings.name}</span>
               <span aria-hidden="true" className="text-white/40">
                 ·
               </span>
@@ -243,13 +244,18 @@ export function HeroSlider() {
                 Request a Quote
               </Link>
 
-              <a
-                href={siteConfig.phoneHref}
-                className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-2 text-sm font-medium tabular-nums text-white/85 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky sm:justify-start"
-              >
-                <Phone className="size-4 text-brand-sky" aria-hidden />
-                <span>{siteConfig.phone}</span>
-              </a>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {settings.phones.map((p) => (
+                  <a
+                    key={`${p.label}-${p.href}`}
+                    href={p.href}
+                    className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-1.5 text-sm font-medium tabular-nums text-white/85 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky sm:justify-start"
+                  >
+                    <Phone className="size-4 text-brand-sky" aria-hidden />
+                    <span>{p.display}</span>
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
 

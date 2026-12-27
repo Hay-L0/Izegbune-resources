@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Loader2, MessageCircle, Search, X } from "lu
 import type { ProductCardData } from "@/lib/catalog.functions";
 import { productsSearchSchema, SORT_OPTIONS, type CatalogSort } from "@/lib/catalog-search";
 import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { CatalogLoading, CatalogRouteError } from "@/components/catalog/CatalogStates";
 import {
   ActiveFilterStrip,
@@ -479,6 +480,7 @@ function MobileCategoryLink({
 }
 
 function EmptyCatalogue() {
+  const settings = useSiteSettings();
   return (
     <div className="mt-8 rounded-md border border-dashed border-border-strong bg-surface px-6 py-16 text-center">
       <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">
@@ -496,7 +498,10 @@ function EmptyCatalogue() {
         </Button>
         <Button asChild variant="outline" size="lg" className="h-11 px-7">
           <a
-            href={whatsappLink("Hello IZEMS, I'd like to enquire about your products.")}
+            href={whatsappLink(
+              "Hello IZEMS, I'd like to enquire about your products.",
+              settings.whatsappNumber,
+            )}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -518,6 +523,7 @@ function NoResults({
   categoryName?: string;
   onClearQuery: () => void;
 }) {
+  const settings = useSiteSettings();
   return (
     <div className="mt-8 rounded-md border border-dashed border-border-strong bg-surface px-6 py-16 text-center">
       <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">
@@ -549,6 +555,7 @@ function NoResults({
           <a
             href={whatsappLink(
               `Hello IZEMS, I'm looking for ${query || "a product"} but couldn't find it on your site.`,
+              settings.whatsappNumber,
             )}
             target="_blank"
             rel="noopener noreferrer"

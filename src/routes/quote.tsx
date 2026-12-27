@@ -28,6 +28,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { getQuoteFormToken, submitQuote } from "@/lib/quotes.functions";
 import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { cn } from "@/lib/utils";
 
 const quoteSearchSchema = z.object({
@@ -100,6 +101,7 @@ export const Route = createFileRoute("/quote")({
 });
 
 function QuotePage() {
+  const settings = useSiteSettings();
   const { categories, products } = Route.useLoaderData();
   const search = Route.useSearch();
   const confirmRef = useRef<HTMLDivElement>(null);
@@ -348,22 +350,37 @@ function QuotePage() {
                   Need urgent pricing over the phone?
                 </p>
                 <div className="mt-4 flex flex-col gap-2.5">
-                  <a
-                    href={siteConfig.phoneHref}
-                    className="inline-flex h-10 items-center gap-2 rounded-sm border border-border px-3.5 text-sm font-semibold tabular-nums text-ink transition-colors hover:border-brand hover:text-brand"
-                  >
-                    <Phone className="size-4 text-brand-steel" aria-hidden />
-                    <span>{siteConfig.phone}</span>
-                  </a>
-                  <a
-                    href={whatsappLink("Hello IZEMS, I'd like to request a commercial quotation.")}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-10 items-center gap-2 rounded-sm border border-border px-3.5 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand"
-                  >
-                    <MessageCircle className="size-4 text-whatsapp" aria-hidden />
-                    <span>Message Trade Desk on WhatsApp</span>
-                  </a>
+                  {settings.phones.map((p) => (
+                    <a
+                      key={`${p.label}-${p.href}`}
+                      href={p.href}
+                      className="inline-flex h-10 items-center justify-between gap-2 rounded-sm border border-border px-3.5 text-sm font-semibold tabular-nums text-ink transition-colors hover:border-brand hover:text-brand"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Phone className="size-4 text-brand-steel" aria-hidden />
+                        <span>{p.display}</span>
+                      </span>
+                      <span className="text-xs font-normal text-muted-foreground">{p.label}</span>
+                    </a>
+                  ))}
+                  {settings.whatsappNumbers.map((w) => (
+                    <a
+                      key={`${w.label}-${w.number}`}
+                      href={whatsappLink(
+                        "Hello IZEMS, I'd like to request a commercial quotation.",
+                        w.number,
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-10 items-center justify-between gap-2 rounded-sm border border-border px-3.5 text-sm font-semibold tabular-nums text-ink transition-colors hover:border-brand hover:text-brand"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <MessageCircle className="size-4 text-whatsapp" aria-hidden />
+                        <span>{w.display}</span>
+                      </span>
+                      <span className="text-xs font-normal text-muted-foreground">{w.label}</span>
+                    </a>
+                  ))}
                 </div>
               </div>
             </aside>
@@ -438,6 +455,7 @@ function QuotePage() {
                         `Hello IZEMS, I just submitted quote request${
                           reference ? ` ${reference}` : ""
                         } for ${values.product_name}.`,
+                        settings.whatsappNumber,
                       )}
                       target="_blank"
                       rel="noopener noreferrer"

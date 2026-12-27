@@ -66,16 +66,19 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async () => 
   };
 });
 
-/** Fetch public site settings (owner image, etc.) as a key/value map. */
+/** Fetch public site settings (owner image, contact info, etc.) as a key/value map. */
 export const getSiteSettings = createServerFn({ method: "GET" }).handler(
   async () => {
     const supabase = createPublicClient();
     if (!supabase) {
       return {} as Record<string, string>;
     }
+    const { PUBLIC_SITE_SETTING_KEYS } = await import("@/lib/site-config");
     const { data, error } = await supabase
       .from("site_settings")
-      .select("key,value");
+      .select("key,value")
+      .eq("is_public", true)
+      .in("key", [...PUBLIC_SITE_SETTING_KEYS]);
     if (error) {
       console.error("[getSiteSettings]", error);
       return {} as Record<string, string>;

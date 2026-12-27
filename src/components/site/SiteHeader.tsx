@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, Menu, MessageCircle, Phone } from "lucide-react";
 import logo from "@/assets/izems-logo.png";
-import { footerProductLinks, navLinks, siteConfig, whatsappLink } from "@/lib/site-config";
+import { footerProductLinks, navLinks, whatsappLink } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +26,7 @@ type Props = {
 };
 
 export function SiteHeader({ variant = "solid" }: Props) {
+  const settings = useSiteSettings();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -86,7 +88,7 @@ export function SiteHeader({ variant = "solid" }: Props) {
                 ? "focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
                 : "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
             )}
-            aria-label={`${siteConfig.name} home`}
+            aria-label={`${settings.name} home`}
           >
             <img
               src={logo}
@@ -104,7 +106,7 @@ export function SiteHeader({ variant = "solid" }: Props) {
                 clear ? "text-white" : "text-ink",
               )}
             >
-              IZEMS
+              {settings.shortName}
             </span>
           </Link>
 
@@ -130,7 +132,7 @@ export function SiteHeader({ variant = "solid" }: Props) {
           {/* Zone 3: Business Actions & Mobile Menu Trigger */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <a
-              href={siteConfig.phoneHref}
+              href={settings.phoneHref}
               className={cn(
                 "hidden items-center gap-2 whitespace-nowrap rounded-sm px-2 py-2 text-sm font-medium tabular-nums transition-colors duration-[var(--duration-fast)] focus-visible:outline-none focus-visible:ring-2 xl:inline-flex",
                 clear
@@ -139,7 +141,7 @@ export function SiteHeader({ variant = "solid" }: Props) {
               )}
             >
               <Phone className="size-4 shrink-0" aria-hidden />
-              <span>{siteConfig.phone}</span>
+              <span>{settings.phone}</span>
             </a>
 
             <Button
@@ -189,10 +191,10 @@ export function SiteHeader({ variant = "solid" }: Props) {
                     />
                     <div>
                       <SheetTitle className="font-display text-base font-extrabold leading-tight text-ink">
-                        IZEMS
+                        {settings.shortName}
                       </SheetTitle>
                       <SheetDescription className="text-xs leading-tight text-muted-foreground">
-                        Global Resources Ltd
+                        {settings.name}
                       </SheetDescription>
                     </div>
                   </div>
@@ -287,23 +289,28 @@ export function SiteHeader({ variant = "solid" }: Props) {
                       Request a Quote
                     </Link>
                   </Button>
-                  <div className="mt-3 grid grid-cols-2 gap-2.5">
-                    <Button asChild variant="outline" size="lg" className="w-full">
-                      <a href={siteConfig.phoneHref}>
-                        <Phone className="size-4" aria-hidden />
-                        Call
-                      </a>
-                    </Button>
-                    <Button asChild variant="outline" size="lg" className="w-full">
-                      <a
-                        href={whatsappLink()}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <MessageCircle className="size-4" aria-hidden />
-                        WhatsApp
-                      </a>
-                    </Button>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    {settings.phones.map((p) => (
+                      <Button key={`${p.label}-${p.href}`} asChild variant="outline" size="default" className="h-11 w-full px-2.5 text-xs tabular-nums">
+                        <a href={p.href} aria-label={`Call ${p.label}: ${p.display}`}>
+                          <Phone className="size-3.5 shrink-0" aria-hidden />
+                          <span>{p.display}</span>
+                        </a>
+                      </Button>
+                    ))}
+                    {settings.whatsappNumbers.map((w) => (
+                      <Button key={`${w.label}-${w.number}`} asChild variant="outline" size="default" className="h-11 w-full px-2.5 text-xs tabular-nums">
+                        <a
+                          href={whatsappLink(undefined, w.number)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${w.label}: ${w.display}`}
+                        >
+                          <MessageCircle className="size-3.5 shrink-0 text-whatsapp" aria-hidden />
+                          <span>WA {w.display}</span>
+                        </a>
+                      </Button>
+                    ))}
                   </div>
                 </div>
               </SheetContent>

@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { createScope, createTimeline, svg } from "animejs";
 import ownerFallback from "@/assets/owner.jpg";
 import { claims, resolveClaim } from "@/lib/company-claims";
-import { siteConfig } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { cn } from "@/lib/utils";
 
 type LeadershipTab = "stewardship" | "standards" | "office";
@@ -27,10 +27,11 @@ const LEADERSHIP_TABS: readonly { key: LeadershipTab; label: string }[] = [
  *   leadership statements strictly grounded in `siteConfig` and `company-claims.ts`.
  */
 export function FounderSection({ ownerImage }: { ownerImage?: string }) {
+  const settings = useSiteSettings();
   const sectionRef = useRef<HTMLElement>(null);
   const [activeTab, setActiveTab] = useState<LeadershipTab>("stewardship");
   const tabId = useId();
-  const owner = ownerImage || ownerFallback;
+  const owner = ownerImage || settings.ownerImageUrl || ownerFallback;
 
   const experienceText = resolveClaim(claims.aboutExperience)?.text ?? "";
   const qualityText = resolveClaim(claims.quality)?.text ?? "";
@@ -115,7 +116,7 @@ export function FounderSection({ ownerImage }: { ownerImage?: string }) {
             </div>
 
             <p className="font-mono text-xs tabular-nums text-muted-foreground">
-              {siteConfig.founder.name} · Ikotun, Lagos
+              {settings.founder.name} · Ikotun, Lagos
             </p>
           </div>
           <span
@@ -134,7 +135,7 @@ export function FounderSection({ ownerImage }: { ownerImage?: string }) {
                 <div className="aspect-[4/5] w-full overflow-hidden">
                   <img
                     src={owner}
-                    alt={`${siteConfig.founder.name}, ${siteConfig.founder.role} of ${siteConfig.name}`}
+                    alt={`${settings.founder.name}, ${settings.founder.role} of ${settings.name}`}
                     width={640}
                     height={800}
                     loading="lazy"
@@ -152,14 +153,14 @@ export function FounderSection({ ownerImage }: { ownerImage?: string }) {
               <figcaption className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border pb-3">
                 <div>
                   <span className="block font-display text-lg font-extrabold tracking-tight text-ink sm:text-xl">
-                    {siteConfig.founder.name}
+                    {settings.founder.name}
                   </span>
                   <span className="mt-0.5 block text-sm font-medium text-brand-steel">
-                    {siteConfig.founder.role}
+                    {settings.founder.role}
                   </span>
                 </div>
                 <span className="text-xs font-medium text-muted-foreground">
-                  {siteConfig.shortName}
+                  {settings.shortName}
                 </span>
               </figcaption>
             </figure>
@@ -175,7 +176,7 @@ export function FounderSection({ ownerImage }: { ownerImage?: string }) {
             </h2>
 
             <p className="mt-5 max-w-[58ch] text-base leading-[1.7] text-foreground/85 sm:text-lg">
-              Led by {siteConfig.founder.name}, {siteConfig.name} works closely with builders,
+              Led by {settings.founder.name}, {settings.name} works closely with builders,
               engineers, fabricators and hardware merchants to supply dependable steel and building
               materials without guesswork. {experienceText}
             </p>
@@ -274,7 +275,7 @@ export function FounderSection({ ownerImage }: { ownerImage?: string }) {
                       </p>
                       <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
                         <MapPin className="size-4 shrink-0 text-brand-steel" aria-hidden />
-                        <span>{siteConfig.address}</span>
+                        <span>{settings.address}</span>
                       </p>
                     </motion.div>
                   )}
@@ -297,13 +298,18 @@ export function FounderSection({ ownerImage }: { ownerImage?: string }) {
                 />
               </Link>
 
-              <a
-                href={siteConfig.phoneHref}
-                className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-border-strong bg-surface px-5 text-sm font-semibold tabular-nums text-ink transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:justify-start"
-              >
-                <Phone className="size-4 text-brand-steel" aria-hidden />
-                <span>{siteConfig.phone}</span>
-              </a>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {settings.phones.map((p) => (
+                  <a
+                    key={`${p.label}-${p.href}`}
+                    href={p.href}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-border-strong bg-surface px-4 text-sm font-semibold tabular-nums text-ink transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:justify-start"
+                  >
+                    <Phone className="size-4 text-brand-steel" aria-hidden />
+                    <span>{p.display}</span>
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
         </div>

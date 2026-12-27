@@ -27,29 +27,17 @@ export const Route = createFileRoute("/")({
       { property: "og:type", content: "website" },
     ],
   }),
-  // The homepage only needs site settings (owner photo). It never loads the
-  // product catalogue; that lives on /products.
-  // Server functions are imported inside the loader (not at the top of the file)
-  // so the route bundle never evaluates them during module start-up. See
-  // HARDENING_REPORT.md ("Build output / chunk cycle").
-  loader: async () => {
-    const { getSiteSettings } = await import("@/lib/catalog.functions");
-    const settings = await getSiteSettings();
-    return { settings };
-  },
   component: Index,
 });
 
 function Index() {
-  const { settings } = Route.useLoaderData();
-
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader variant="overlay" />
       <main id="main" className="flex-1">
         <HeroSlider />
         <StatsSection />
-        <FounderSection ownerImage={settings.owner_image_url} />
+        <FounderSection />
         <AboutSection />
         <CatalogPromo />
         <WhyChoose />

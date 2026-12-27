@@ -12,7 +12,8 @@ import {
   Send,
 } from "lucide-react";
 import { createScope, createTimeline, svg } from "animejs";
-import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { whatsappLink } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { submitContact } from "@/lib/contact.functions";
 import { claims, resolveClaim } from "@/lib/company-claims";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ type SubmitFeedback =
  *   validation, loading state, ARIA attributes, and toasts verbatim.
  */
 export function ContactSection() {
+  const settings = useSiteSettings();
   const sectionRef = useRef<HTMLElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const [form, setForm] = useState(initial);
@@ -188,7 +190,7 @@ export function ContactSection() {
               </div>
             </div>
             <p className="font-mono text-xs tabular-nums text-muted-foreground">
-              {siteConfig.phone}
+              {settings.phones.map((p) => p.display).join(" · ")}
             </p>
           </div>
           <span
@@ -212,27 +214,33 @@ export function ContactSection() {
             </p>
 
             <ul className="mt-10 border-t border-border">
-              <InfoRow icon={MapPin} title="Visit us" lines={[siteConfig.address]} />
+              <InfoRow icon={MapPin} title="Visit us" lines={[settings.address]} />
               <InfoRow
                 icon={Phone}
                 title="Call us"
-                lines={[siteConfig.phone]}
-                href={siteConfig.phoneHref}
+                links={settings.phones.map((p) => ({
+                  label: p.label,
+                  display: p.display,
+                  href: p.href,
+                }))}
                 tabular
               />
               <InfoRow
                 icon={Mail}
                 title="Email us"
-                lines={[siteConfig.email]}
-                href={`mailto:${siteConfig.email}`}
+                lines={[settings.email]}
+                href={`mailto:${settings.email}`}
               />
               <InfoRow
                 icon={MessageCircle}
                 iconClassName="text-whatsapp"
                 title="WhatsApp"
-                lines={[siteConfig.phone]}
-                href={whatsappLink()}
-                external
+                links={settings.whatsappNumbers.map((w) => ({
+                  label: w.label,
+                  display: w.display,
+                  href: whatsappLink(undefined, w.number),
+                  external: true,
+                }))}
                 tabular
               />
               {hours && <InfoRow icon={Clock} title={hours.title} lines={[hours.text]} />}
@@ -415,7 +423,8 @@ function InfoRow({
   icon: Icon,
   iconClassName,
   title,
-  lines,
+  lines = [],
+  links,
   href,
   external,
   tabular,
@@ -423,7 +432,8 @@ function InfoRow({
   icon: typeof MapPin;
   iconClassName?: string;
   title: string;
-  lines: string[];
+  lines?: string[];
+  links?: { label: string; display: string; href: string; external?: boolean }[];
   href?: string;
   external?: boolean;
   tabular?: boolean;
@@ -435,25 +445,47 @@ function InfoRow({
         strokeWidth={1.75}
         aria-hidden
       />
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="font-display text-sm font-bold text-ink sm:text-base">{title}</p>
-        {lines.map((line) => (
-          <p
-            key={line}
-            className={
-              "mt-1 break-words text-sm text-muted-foreground sm:text-base " +
-              (tabular ? "tabular-nums" : "")
-            }
-          >
-            {line}
-          </p>
-        ))}
+        {links ? (
+          <div className="mt-1.5 space-y-1.5">
+            {links.map((item) => (
+              <div key={item.href}>
+                <a
+                  href={item.href}
+                  className={
+                    "inline-flex items-baseline gap-2 rounded-sm text-sm font-semibold text-brand transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-base " +
+                    (tabular ? "tabular-nums" : "")
+                  }
+                  {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                >
+                  <span>{item.display}</span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    ({item.label})
+                  </span>
+                </a>
+              </div>
+            ))}
+          </div>
+        ) : (
+          lines.map((line) => (
+            <p
+              key={line}
+              className={
+                "mt-1 break-words text-sm text-muted-foreground sm:text-base " +
+                (tabular ? "tabular-nums" : "")
+              }
+            >
+              {line}
+            </p>
+          ))
+        )}
       </div>
     </div>
   );
   return (
     <li>
-      {href ? (
+      {href && !links ? (
         <a
           href={href}
           className="block rounded-sm transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"

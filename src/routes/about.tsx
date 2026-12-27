@@ -9,14 +9,10 @@ import { LineHoverLink } from "@/components/ui/line-hover-link";
 import { claims, resolveClaim } from "@/lib/company-claims";
 import { homeProductCategories } from "@/lib/home-media";
 import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { commitments, industries } from "@/lib/site-content";
 
 export const Route = createFileRoute("/about")({
-  loader: async () => {
-    const { getSiteSettings } = await import("@/lib/catalog.functions");
-    const settings = await getSiteSettings();
-    return { settings };
-  },
   head: () => {
     const title = `About Us | ${siteConfig.name}`;
     const description =
@@ -36,8 +32,8 @@ export const Route = createFileRoute("/about")({
 });
 
 function AboutPage() {
-  const { settings } = Route.useLoaderData();
-  const ownerImage = settings.owner_image_url || ownerFallback;
+  const settings = useSiteSettings();
+  const ownerImage = settings.ownerImageUrl || ownerFallback;
   const experience = resolveClaim(claims.aboutExperience);
   const trackRecord = resolveClaim(claims.trackRecord);
   const sourcing = resolveClaim(claims.sourcing);
@@ -47,7 +43,7 @@ function AboutPage() {
       <PageHeaderBand
         surface="mist"
         crumbs={[{ label: "Home", to: "/" }, { label: "About Us" }]}
-        eyebrow={`Company profile · ${siteConfig.name}`}
+        eyebrow={`Company profile · ${settings.name}`}
         title="Commercial steel supply built on accountable leadership"
         description={
           experience?.text ||
@@ -81,7 +77,7 @@ function AboutPage() {
                   <div className="aspect-[4/5] w-full overflow-hidden">
                     <img
                       src={ownerImage}
-                      alt={`${siteConfig.founder.name}, ${siteConfig.founder.role} at ${siteConfig.name}`}
+                      alt={`${settings.founder.name}, ${settings.founder.role} at ${settings.name}`}
                       width={640}
                       height={800}
                       loading="eager"
@@ -94,9 +90,9 @@ function AboutPage() {
                 <figcaption className="mt-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-3">
                   <div>
                     <p className="font-display text-lg font-extrabold text-ink">
-                      {siteConfig.founder.name}
+                      {settings.founder.name}
                     </p>
-                    <p className="text-sm font-medium text-brand-steel">{siteConfig.founder.role}</p>
+                    <p className="text-sm font-medium text-brand-steel">{settings.founder.role}</p>
                   </div>
                   <span className="font-mono text-xs text-muted-foreground">Ikotun · Lagos</span>
                 </figcaption>
@@ -116,12 +112,12 @@ function AboutPage() {
 
               <div className="mt-5 space-y-4 text-base leading-[1.72] text-foreground/85 sm:text-[17px]">
                 <p>
-                  Under the direction of {siteConfig.founder.name}, {siteConfig.name} works with
+                  Under the direction of {settings.founder.name}, {settings.name} works with
                   civil contractors, structural engineers, fabrication workshops and commercial
                   resellers who need exact profiles rather than approximate substitutes.
                 </p>
                 <p>
-                  From our commercial office at {siteConfig.address}, quotations are reviewed
+                  From our commercial office at {settings.address}, quotations are reviewed
                   against real project requirements — dimensions, thickness, grade and site delivery
                   window — before confirmation.
                 </p>
@@ -135,21 +131,29 @@ function AboutPage() {
                     <p className="text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">
                       Commercial Office
                     </p>
-                    <p className="mt-1 text-sm font-medium text-ink">{siteConfig.address}</p>
+                    <p className="mt-1 text-sm font-medium text-ink">{settings.address}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <Phone className="mt-0.5 size-4 shrink-0 text-brand-steel" aria-hidden />
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">
-                      Direct Trade Line
+                      Direct Trade Lines
                     </p>
-                    <a
-                      href={siteConfig.phoneHref}
-                      className="mt-1 inline-block text-sm font-semibold tabular-nums text-brand hover:underline"
-                    >
-                      {siteConfig.phone}
-                    </a>
+                    <div className="mt-1 flex flex-col gap-1">
+                      {settings.phones.map((p) => (
+                        <a
+                          key={`${p.label}-${p.href}`}
+                          href={p.href}
+                          className="inline-flex items-baseline gap-2 text-sm font-semibold tabular-nums text-brand hover:underline"
+                        >
+                          <span>{p.display}</span>
+                          <span className="text-xs font-normal text-muted-foreground">
+                            ({p.label})
+                          </span>
+                        </a>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -327,7 +331,7 @@ function AboutPage() {
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-white/80 sm:text-base">
               Receive stock availability, commercial pricing and dispatch coordination directly from{" "}
-              {siteConfig.founder.name} and our team.
+              {settings.founder.name} and our team.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -346,14 +350,23 @@ function AboutPage() {
 }
 
 function ButtonWhatsapp() {
+  const settings = useSiteSettings();
   return (
-    <a
-      href={whatsappLink("Hello IZEMS, I'd like to discuss steel supply for an upcoming project.")}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex h-12 items-center justify-center rounded-sm border border-white/30 bg-white/10 px-6 text-sm font-semibold text-white transition-colors hover:border-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky"
-    >
-      Chat on WhatsApp
-    </a>
+    <div className="flex flex-wrap gap-2.5">
+      {settings.whatsappNumbers.map((w) => (
+        <a
+          key={`${w.label}-${w.number}`}
+          href={whatsappLink(
+            "Hello IZEMS, I'd like to discuss steel supply for an upcoming project.",
+            w.number,
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-12 items-center justify-center rounded-sm border border-white/30 bg-white/10 px-5 text-sm font-semibold tabular-nums text-white transition-colors hover:border-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky"
+        >
+          {w.label}: {w.display}
+        </a>
+      ))}
+    </div>
   );
 }

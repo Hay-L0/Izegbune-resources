@@ -1,6 +1,7 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { AlertTriangle, MessageCircle, PackageSearch, RotateCcw } from "lucide-react";
 import { whatsappLink } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -61,6 +62,7 @@ export function CatalogLoading() {
 
 export function CatalogError({ message }: { message?: string }) {
   const router = useRouter();
+  const settings = useSiteSettings();
   return (
     <div className="mx-auto max-w-xl px-4 py-24 text-center sm:px-6">
       <div className="mx-auto flex size-12 items-center justify-center rounded-md border border-danger-border bg-danger-surface text-danger-foreground">
@@ -86,7 +88,10 @@ export function CatalogError({ message }: { message?: string }) {
         </Button>
         <Button asChild variant="outline" size="lg" className="h-11 px-7">
           <a
-            href={whatsappLink("Hello IZEMS, I'd like to enquire about your products.")}
+            href={whatsappLink(
+              "Hello IZEMS, I'd like to enquire about your products.",
+              settings.whatsappNumber,
+            )}
             target="_blank"
             rel="noopener noreferrer"
           >

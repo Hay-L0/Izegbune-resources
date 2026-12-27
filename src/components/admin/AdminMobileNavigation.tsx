@@ -74,10 +74,10 @@ export function AdminMobileNavigation({
               </span>
               <span className="min-w-0">
                 <span className="block font-display text-sm font-extrabold leading-tight tracking-tight">
-                  IZEMS Command Centre
+                  IZEMS Admin Dashboard
                 </span>
                 <span className="block text-[11px] font-normal text-white/60">
-                  Industrial Operations
+                  Management Portal
                 </span>
               </span>
             </SheetTitle>

@@ -45,38 +45,15 @@ export type AdminNavGroup = {
 
 export const adminNavGroups: AdminNavGroup[] = [
   {
-    heading: "Operations",
+    heading: "Main",
     items: [
       {
         to: "/admin",
         label: "Overview",
-        description: "Command centre metrics, charts, and alerts",
+        description: "Dashboard summary, key stats, and recent updates",
         icon: LayoutDashboard,
         exact: true,
       },
-      {
-        to: "/admin/quotes",
-        label: "Quotes",
-        description: "Review and price customer quotation requests",
-        icon: FileText,
-      },
-      {
-        to: "/admin/orders",
-        label: "Orders",
-        description: "Track order fulfillment and dispatch status",
-        icon: ClipboardList,
-      },
-      {
-        to: "/admin/messages",
-        label: "Messages",
-        description: "Respond to customer contact inquiries",
-        icon: MessageSquare,
-      },
-    ],
-  },
-  {
-    heading: "Catalogue & Stock",
-    items: [
       {
         to: "/admin/products",
         label: "Products",
@@ -86,26 +63,49 @@ export const adminNavGroups: AdminNavGroup[] = [
       {
         to: "/admin/categories",
         label: "Categories",
-        description: "Organise catalogue taxonomy and sort order",
+        description: "Organise product categories and sort order",
         icon: Tags,
       },
       {
         to: "/admin/inventory",
         label: "Inventory",
-        description: "Monitor warehouse stock levels and thresholds",
+        description: "Monitor stock levels and low-stock thresholds",
         icon: Boxes,
       },
     ],
   },
   {
-    heading: "Audience & System",
+    heading: "Sales & Inquiries",
     items: [
+      {
+        to: "/admin/orders",
+        label: "Orders",
+        description: "Track customer orders and delivery status",
+        icon: ClipboardList,
+      },
+      {
+        to: "/admin/quotes",
+        label: "Quotes",
+        description: "Review and price customer quotation requests",
+        icon: FileText,
+      },
+      {
+        to: "/admin/messages",
+        label: "Messages",
+        description: "Respond to customer contact enquiries",
+        icon: MessageSquare,
+      },
       {
         to: "/admin/newsletter",
         label: "Newsletter",
         description: "Manage mailing list subscribers",
         icon: Mail,
       },
+    ],
+  },
+  {
+    heading: "Administration",
+    items: [
       {
         to: "/admin/users",
         label: "Admin Management",
@@ -116,7 +116,7 @@ export const adminNavGroups: AdminNavGroup[] = [
       {
         to: "/admin/account",
         label: "My Account",
-        description: "View profile access and update password",
+        description: "View profile details and update password",
         icon: UserCog,
       },
       {

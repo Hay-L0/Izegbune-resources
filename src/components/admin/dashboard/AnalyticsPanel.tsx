@@ -58,9 +58,8 @@ export function AnalyticsPanel({
   return (
     <section aria-labelledby="section-analytics" className="space-y-4">
       <DashboardSectionHeader
-        index="03. Operational Analytics"
-        title="Catalogue & Pipeline Telemetry"
-        description="Distribution across steel product categories, stock readiness, quotation cadence, and order stages."
+        title="Charts & Breakdown"
+        description="Products by category, stock health, recent quotes, and order status."
       />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
@@ -70,7 +69,7 @@ export function AnalyticsPanel({
             <div className="flex items-center gap-2">
               <Tags className="size-4 text-brand-steel" aria-hidden />
               <h3 className="font-display text-sm font-bold text-primary">
-                Catalogue Distribution by Category
+                Products by Category
               </h3>
             </div>
             <span className="font-mono text-xs tabular-nums text-muted-foreground">
@@ -129,7 +128,7 @@ export function AnalyticsPanel({
             <div className="flex items-center gap-2">
               <Boxes className="size-4 text-brand-steel" aria-hidden />
               <h3 className="font-display text-sm font-bold text-primary">
-                Inventory Stock Health
+                Stock Levels
               </h3>
             </div>
             <span className="font-mono text-xs tabular-nums text-muted-foreground">
@@ -203,7 +202,7 @@ export function AnalyticsPanel({
             <div className="flex items-center gap-2">
               <TrendingUp className="size-4 text-brand-steel" aria-hidden />
               <h3 className="font-display text-sm font-bold text-primary">
-                Quote Requests (30-Day Window)
+                Quotes (Last 30 Days)
               </h3>
             </div>
             <Link
@@ -269,7 +268,7 @@ export function AnalyticsPanel({
             <div className="flex items-center gap-2">
               <ClipboardList className="size-4 text-brand-steel" aria-hidden />
               <h3 className="font-display text-sm font-bold text-primary">
-                Orders by Fulfillment Stage
+                Orders by Status
               </h3>
             </div>
             <Link

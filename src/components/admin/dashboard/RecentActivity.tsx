@@ -38,9 +38,8 @@ export function RecentActivity({
   return (
     <section aria-labelledby="section-activity-stream" className="space-y-4">
       <DashboardSectionHeader
-        index="04. Audit & Alerts"
-        title="Activity Log & Notifications"
-        description="Chronological record of recent operator actions alongside system notices."
+        title="Recent Activity & Notifications"
+        description="Latest admin updates and system alerts."
       />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
@@ -50,7 +49,7 @@ export function RecentActivity({
             <div className="flex items-center gap-2">
               <Activity className="size-4 text-brand-steel" aria-hidden />
               <h3 className="font-display text-sm font-bold text-primary">
-                Recent Operator Activity
+                Recent Activity
               </h3>
             </div>
             <span className="font-mono text-xs tabular-nums text-muted-foreground">
@@ -107,7 +106,7 @@ export function RecentActivity({
             <div className="flex items-center gap-2">
               <Bell className="size-4 text-brand-steel" aria-hidden />
               <h3 className="font-display text-sm font-bold text-primary">
-                System Notifications
+                Notifications
               </h3>
             </div>
             {hasUnread && (

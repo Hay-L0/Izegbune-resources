@@ -83,7 +83,7 @@ export function AdminSidebar({
                 IZEMS
               </p>
               <p className="mt-1 truncate text-[11px] font-medium tracking-[0.02em] text-white/65">
-                Command Centre
+                Admin Dashboard
               </p>
             </div>
           )}

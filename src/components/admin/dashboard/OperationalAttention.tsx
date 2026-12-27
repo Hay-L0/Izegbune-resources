@@ -145,9 +145,8 @@ export function OperationalAttention({
   return (
     <section aria-labelledby="section-operational-attention" className="space-y-4">
       <DashboardSectionHeader
-        index="02. Operational Triage"
-        title="Requires Attention"
-        description="Actionable items detected from live database queues."
+        title="Alerts & Attention Needed"
+        description="Low stock, pending quotes, unread messages, and active orders requiring action."
         action={
           <StatusIndicator
             tone={items.length > 0 ? "warning" : "nominal"}
@@ -168,10 +167,10 @@ export function OperationalAttention({
             </span>
             <div>
               <p className="font-display text-sm font-bold text-primary">
-                No urgent operational bottlenecks
+                No urgent items right now
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Stock levels are above thresholds and no pending quotes or unread inquiries are waiting.
+                Stock levels are above thresholds and no pending quotes or unread messages are waiting.
               </p>
             </div>
           </div>

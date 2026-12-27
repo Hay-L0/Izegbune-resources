@@ -42,9 +42,8 @@ export function DashboardMetrics({ data }: { data: OverviewMetricsData }) {
   return (
     <section aria-labelledby="section-business-metrics" className="space-y-4">
       <DashboardSectionHeader
-        index="01. Business Snapshot"
-        title="Operational Metrics"
-        description="Live figures computed directly from catalogue inventory, quotation requests, orders, and customer records."
+        title="Dashboard Overview"
+        description="Live counts across your products, stock, quotes, orders, and customers."
       />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -58,7 +57,7 @@ export function DashboardMetrics({ data }: { data: OverviewMetricsData }) {
                 </span>
                 <div>
                   <p className="font-display text-sm font-bold text-white">
-                    Catalogue &amp; Stock Readiness
+                    Products &amp; Stock Status
                   </p>
                   <p className="text-xs text-white/70">
                     {data.categories} categories · {data.activeProducts} active listings
@@ -154,7 +153,7 @@ export function DashboardMetrics({ data }: { data: OverviewMetricsData }) {
               <div className="flex items-center gap-2">
                 <FileText className="size-4 text-brand-steel" aria-hidden />
                 <span className="font-display text-sm font-bold text-primary">
-                  Quotations Pipeline
+                  Quotes
                 </span>
               </div>
               <ArrowUpRight
@@ -192,7 +191,7 @@ export function DashboardMetrics({ data }: { data: OverviewMetricsData }) {
               <div className="flex items-center gap-2">
                 <ClipboardList className="size-4 text-brand-steel" aria-hidden />
                 <span className="font-display text-sm font-bold text-primary">
-                  Orders Fulfillment
+                  Orders
                 </span>
               </div>
               <ArrowUpRight
@@ -229,7 +228,7 @@ export function DashboardMetrics({ data }: { data: OverviewMetricsData }) {
               <div className="flex items-center gap-2">
                 <MessageSquare className="size-4 text-brand-steel" aria-hidden />
                 <span className="font-display text-sm font-bold text-primary">
-                  Customer Inquiries
+                  Messages
                 </span>
               </div>
               <ArrowUpRight
@@ -265,7 +264,7 @@ export function DashboardMetrics({ data }: { data: OverviewMetricsData }) {
           <div className="flex flex-col justify-between rounded-lg border border-border bg-surface-sunken/70 p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-display text-sm font-bold text-primary">
-                Audience &amp; Accounts
+                Subscribers &amp; Customers
               </span>
               <span className="font-mono text-[11px] text-muted-foreground">Directory</span>
             </div>

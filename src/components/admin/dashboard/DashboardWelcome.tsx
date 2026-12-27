@@ -7,6 +7,7 @@ import {
   FileText,
   MessageSquare,
   PackagePlus,
+  Tags,
 } from "lucide-react";
 import type { AdminOperator } from "@/lib/admin-access";
 import { formatOperatorRole, getTimeGreeting } from "@/components/admin/navigation";
@@ -19,21 +20,21 @@ export function QuickActions() {
       <AnimatedButton size="sm" variant="brand" className="h-9 px-3.5 text-xs" asChild>
         <Link to="/admin/products">
           <PackagePlus className="size-3.5" aria-hidden />
-          <span>Manage Products</span>
+          <span>Products</span>
         </Link>
       </AnimatedButton>
 
       <Button variant="outline" size="sm" className="h-9 px-3 text-xs" asChild>
-        <Link to="/admin/quotes">
-          <FileText className="size-3.5 text-brand-steel" aria-hidden />
-          <span>Review Quotes</span>
+        <Link to="/admin/categories">
+          <Tags className="size-3.5 text-brand-steel" aria-hidden />
+          <span>Categories</span>
         </Link>
       </Button>
 
       <Button variant="outline" size="sm" className="h-9 px-3 text-xs" asChild>
         <Link to="/admin/inventory">
           <Boxes className="size-3.5 text-brand-steel" aria-hidden />
-          <span>Update Stock</span>
+          <span>Inventory</span>
         </Link>
       </Button>
 
@@ -41,6 +42,13 @@ export function QuickActions() {
         <Link to="/admin/orders">
           <ClipboardList className="size-3.5 text-brand-steel" aria-hidden />
           <span>Orders</span>
+        </Link>
+      </Button>
+
+      <Button variant="outline" size="sm" className="h-9 px-3 text-xs" asChild>
+        <Link to="/admin/quotes">
+          <FileText className="size-3.5 text-brand-steel" aria-hidden />
+          <span>Quotes</span>
         </Link>
       </Button>
 
@@ -133,12 +141,11 @@ export function DashboardWelcome({
             id="cmd-welcome-heading"
             className="mt-2 font-display text-2xl font-extrabold tracking-tight text-primary sm:text-[30px] sm:leading-[1.12]"
           >
-            IZEMS Operations Command
+            Admin Dashboard
           </h1>
 
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Monitor live steel inventory readiness, quotation pipelines, order fulfillment stages,
-            and direct customer enquiries from one workspace.
+            Overview of your products, stock levels, orders, quotes, and customer enquiries.
           </p>
         </div>
 

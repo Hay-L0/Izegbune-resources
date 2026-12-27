@@ -87,15 +87,16 @@ const testimonials: Testimonial[] = [
 
 const COUNT = testimonials.length;
 const STEP_RAD = (Math.PI * 2) / COUNT;
-/** Slow, slow-reader-friendly clockwise rotation (~14.5s per testimonial pass). */
-const ORBIT_SPEED_RAD = 0.046;
-const MOBILE_ROTATE_MS = 14000;
+/** Exact 10-second dwell per testimonial before smoothly advancing clockwise. */
+const HOLD_MS = 10000;
+const TRANSITION_MS = 1100;
+const MOBILE_ROTATE_MS = HOLD_MS;
 const RESUME_DELAY_MS = 2500;
 const RING_RADIUS = 21;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-const DEFAULT_RX = 435;
-const DEFAULT_RY = 96;
+const DEFAULT_RX = 540;
+const DEFAULT_RY = 122;
 
 const MOBILE_CARD_VARIANTS = {
   enter: ({ dir, reduced }: { dir: number; reduced: boolean }) => ({
@@ -126,6 +127,10 @@ function normalizeSignedAngle(rad: number): number {
   return a;
 }
 
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
 /**
  * Computes continuous clockwise elliptical 3D depth metrics for the coverflow showcase.
  * Increasing `orbitAngle` advances testimonials smoothly clockwise:
@@ -138,8 +143,8 @@ function computeCoverflowOrbit(index: number, orbitAngle: number, rx: number, ry
   const y = ry * Math.cos(theta);
   const frontness = (1 + Math.cos(theta)) / 2; // 1 = front spotlight, 0 = far back
   const eased = frontness * frontness * (3 - 2 * frontness);
-  const scale = 0.66 + 0.34 * eased;
-  const opacity = 0.3 + 0.7 * eased;
+  const scale = 0.6 + 0.4 * eased;
+  const opacity = 0.26 + 0.74 * eased;
   const blurFactor = Math.max(0, 1 - eased * 1.12);
   const blurPx = blurFactor * blurFactor * 1.6;
   const zIndex = Math.round(10 + 30 * eased);
@@ -170,8 +175,14 @@ export function Testimonials() {
   const mobileRingCircleRef = useRef<SVGCircleElement>(null);
 
   const orbitAngleRef = useRef(0);
-  const currentVelocityRef = useRef(ORBIT_SPEED_RAD);
-  const snapTargetRef = useRef<number | null>(null);
+  const desktopHoldElapsedRef = useRef(0);
+  const transitionRef = useRef<{
+    from: number;
+    to: number;
+    elapsedMs: number;
+    durationMs: number;
+    isManual: boolean;
+  } | null>(null);
   const boostProgressRef = useRef<number[]>(Array.from({ length: COUNT }, () => 0));
   const radiiRef = useRef(radii);
   const hoveredRef = useRef<number | null>(null);
@@ -223,8 +234,8 @@ export function Testimonials() {
       const width = stage.clientWidth;
       const height = stage.clientHeight;
       if (width <= 0 || height <= 0) return;
-      const nextRx = Math.round(Math.max(220, Math.min(440, (width - 340) / 2)));
-      const nextRy = Math.round(Math.max(72, Math.min(100, height * 0.18)));
+      const nextRx = Math.round(Math.max(240, Math.min(560, (width - 300) / 2)));
+      const nextRy = Math.round(Math.max(76, Math.min(126, height * 0.22)));
       setRadii((prev) => (prev.rx === nextRx && prev.ry === nextRy ? prev : { rx: nextRx, ry: nextRy }));
     };
     measure();
@@ -263,7 +274,7 @@ export function Testimonials() {
         }
       }
 
-      if (snapTargetRef.current === null && bestIdx !== activeRef.current) {
+      if (transitionRef.current === null && bestIdx !== activeRef.current) {
         activeRef.current = bestIdx;
         setActive(bestIdx);
       }
@@ -277,7 +288,8 @@ export function Testimonials() {
     let lastTime = performance.now();
 
     const frame = (now: number) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.08);
+      const dtMs = Math.min(now - lastTime, 100);
+      const dt = dtMs / 1000;
       lastTime = now;
 
       // Smoothly interpolate hover/focus emphasis per card without jarring snaps
@@ -291,28 +303,36 @@ export function Testimonials() {
             : curr + (targetBoost - curr) * boostBlend;
       }
 
-      if (snapTargetRef.current !== null) {
-        const diff = snapTargetRef.current - orbitAngleRef.current;
-        if (Math.abs(diff) < 0.0025) {
-          orbitAngleRef.current = snapTargetRef.current;
-          snapTargetRef.current = null;
-          currentVelocityRef.current = 0;
-        } else {
-          const snapBlend = 1 - Math.exp(-dt * 5.2);
-          orbitAngleRef.current += diff * snapBlend;
+      const activeTransition = transitionRef.current;
+      if (activeTransition !== null) {
+        activeTransition.elapsedMs += dtMs;
+        const progress = Math.min(1, activeTransition.elapsedMs / activeTransition.durationMs);
+        const eased = easeInOutCubic(progress);
+        orbitAngleRef.current =
+          activeTransition.from + (activeTransition.to - activeTransition.from) * eased;
+
+        if (progress >= 1) {
+          orbitAngleRef.current = activeTransition.to;
+          transitionRef.current = null;
+          desktopHoldElapsedRef.current = 0;
         }
       } else {
         const paused = hoveredRef.current !== null || focusedRef.current !== null;
-        // Ease clockwise speed gently down when a card sits directly in front so slow readers can finish reading easily
-        const centerProximity = Math.max(
-          0,
-          Math.cos((orbitAngleRef.current % STEP_RAD) - STEP_RAD / 2),
-        );
-        const readingFactor = 1 - 0.35 * (1 - centerProximity);
-        const targetVel = paused ? 0 : ORBIT_SPEED_RAD * readingFactor;
-        const velBlend = 1 - Math.exp(-dt * 3.8);
-        currentVelocityRef.current += (targetVel - currentVelocityRef.current) * velBlend;
-        orbitAngleRef.current += currentVelocityRef.current * dt;
+        if (!paused) {
+          desktopHoldElapsedRef.current += dtMs;
+          if (desktopHoldElapsedRef.current >= HOLD_MS) {
+            desktopHoldElapsedRef.current = 0;
+            const currentSlot = Math.round(orbitAngleRef.current / STEP_RAD);
+            const targetAngle = (currentSlot + 1) * STEP_RAD;
+            transitionRef.current = {
+              from: orbitAngleRef.current,
+              to: targetAngle,
+              elapsedMs: 0,
+              durationMs: TRANSITION_MS,
+              isManual: false,
+            };
+          }
+        }
       }
 
       applyPositions(orbitAngleRef.current);
@@ -398,16 +418,23 @@ export function Testimonials() {
     const normalized = ((index % COUNT) + COUNT) % COUNT;
     activeRef.current = normalized;
     mobileElapsedRef.current = 0;
+    desktopHoldElapsedRef.current = 0;
     setDirection(1);
     setActive(normalized);
 
     const desiredAngleMod = normalized * STEP_RAD;
     const delta = normalizeSignedAngle(desiredAngleMod - orbitAngleRef.current);
-    if (prefersReducedMotion) {
+    if (prefersReducedMotion || Math.abs(delta) < 0.002) {
       orbitAngleRef.current += delta;
-      snapTargetRef.current = null;
+      transitionRef.current = null;
     } else {
-      snapTargetRef.current = orbitAngleRef.current + delta;
+      transitionRef.current = {
+        from: orbitAngleRef.current,
+        to: orbitAngleRef.current + delta,
+        elapsedMs: 0,
+        durationMs: TRANSITION_MS,
+        isManual: true,
+      };
     }
   }
 
@@ -485,7 +512,7 @@ export function Testimonials() {
            ============================================================ */}
         <div
           ref={stageRef}
-          className="relative mx-auto mt-10 hidden h-[490px] w-full max-w-[1260px] select-none md:block lg:mt-12 lg:h-[530px]"
+          className="relative mx-auto mt-10 hidden h-[520px] w-full max-w-[1460px] select-none md:block lg:mt-12 lg:h-[570px]"
           aria-live={focusedIdx !== null ? "polite" : "off"}
         >
           {testimonials.map((item, idx) => {
@@ -517,9 +544,11 @@ export function Testimonials() {
                 <button
                   type="button"
                   onClick={() => focusTestimonial(idx)}
-                  onFocus={() => {
-                    setFocusedIdx(idx);
-                    focusTestimonial(idx);
+                  onFocus={(e) => {
+                    if (e.currentTarget.matches(":focus-visible")) {
+                      setFocusedIdx(idx);
+                      focusTestimonial(idx);
+                    }
                   }}
                   onBlur={() => setFocusedIdx((prev) => (prev === idx ? null : prev))}
                   aria-label={`Read testimonial from ${item.name}, ${item.company}`}

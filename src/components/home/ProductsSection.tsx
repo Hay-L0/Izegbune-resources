@@ -102,6 +102,7 @@ export function ProductsSection({ categories, products }: Props) {
                   <div className="relative aspect-square overflow-hidden bg-secondary">
                     <ProductImage
                       src={product.image_url}
+                      fallbackSlug={product.slug}
                       alt={product.name}
                       className="transition-transform duration-500 group-hover:scale-105"
                     />

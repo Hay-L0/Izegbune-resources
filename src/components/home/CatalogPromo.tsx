@@ -1,19 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, MessageSquarePlus } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { createScope, createTimeline, svg } from "animejs";
 import { homeProductCategories } from "@/lib/home-media";
 import { SteelProfileMark } from "@/components/home/IndustrialGeometry";
 import { cn } from "@/lib/utils";
-
-function prefillCategoryQuote(label: string) {
-  window.dispatchEvent(new CustomEvent("izems:inquiry", { detail: label }));
-  const el = document.getElementById("contact");
-  if (!el) return;
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-}
 
 /**
  * Product Discovery & Core Material Presentation (`#product-range`):
@@ -122,17 +114,6 @@ export function CatalogPromo() {
               Core steel categories, clearly presented.
             </h2>
           </div>
-
-          <Link
-            to="/products"
-            className="group inline-flex h-12 shrink-0 items-center justify-center gap-2.5 self-start whitespace-nowrap rounded-sm bg-white px-7 text-sm font-bold text-ink shadow-md transition-[color,background-color,transform] duration-[var(--duration-fast)] hover:-translate-y-px hover:bg-brand-sky active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy lg:self-auto"
-          >
-            <span>View all products</span>
-            <ArrowRight
-              className="size-4 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
-              aria-hidden
-            />
-          </Link>
         </div>
 
         {/* DESKTOP / LAPTOP (lg+): Asymmetric 5 / 7 Index + Clean Separated Specimen Stage */}
@@ -273,14 +254,6 @@ export function CatalogPromo() {
                   <span>Browse category</span>
                   <ArrowUpRight className="size-4" aria-hidden />
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => prefillCategoryQuote(activeCat.label)}
-                  className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-brand-sky/45 bg-brand-cta px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-cta-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  <MessageSquarePlus className="size-4" aria-hidden />
-                  <span>Quote</span>
-                </button>
               </div>
             </div>
           </div>
@@ -370,14 +343,6 @@ export function CatalogPromo() {
                       <span>Browse {activeCat.label.toLowerCase()}</span>
                       <ArrowUpRight className="size-4" aria-hidden />
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => prefillCategoryQuote(activeCat.label)}
-                      className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-brand-sky/45 bg-brand-cta px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-cta-hover"
-                    >
-                      <MessageSquarePlus className="size-4" aria-hidden />
-                      <span>Quote this category</span>
-                    </button>
                   </div>
                 </div>
               </motion.div>

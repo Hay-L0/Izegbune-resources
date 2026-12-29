@@ -166,7 +166,12 @@ function ProductPage() {
         </Breadcrumb>
 
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
-          <ProductGallery key={product.id} images={images} name={product.name} />
+          <ProductGallery
+            key={product.id}
+            images={images}
+            name={product.name}
+            fallbackSlug={product.slug}
+          />
 
           <div>
             {category && (

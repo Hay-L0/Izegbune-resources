@@ -1,21 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ArrowRight, MapPin, Phone } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef } from "react";
 import { createScope, createTimeline, svg } from "animejs";
 import ownerFallback from "@/assets/owner.jpg";
 import { claims, resolveClaim } from "@/lib/company-claims";
 import { formatShortLocation } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
-import { cn } from "@/lib/utils";
-
-type LeadershipTab = "stewardship" | "standards" | "office";
-
-const LEADERSHIP_TABS: readonly { key: LeadershipTab; label: string }[] = [
-  { key: "stewardship", label: "Stewardship" },
-  { key: "standards", label: "Supply discipline" },
-  { key: "office", label: "Direct oversight" },
-];
 
 /**
  * Founder Introduction (`#founder`):
@@ -24,19 +12,15 @@ const LEADERSHIP_TABS: readonly { key: LeadershipTab; label: string }[] = [
  *   draws a minimal structural steel section mark alongside a calibrated rule
  *   introducing the founder when the section enters view (`prefers-reduced-motion`
  *   safe; text stays immediately legible in SSR DOM without hiding behind `opacity: 0`).
- * - Composition: Asymmetric 5 / 7 editorial portrait plate paired with interactive
- *   leadership statements strictly grounded in `siteConfig` and `company-claims.ts`.
+ * - Composition: Asymmetric 5 / 7 editorial portrait plate paired with the
+ *   founder statement and primary contact action.
  */
 export function FounderSection({ ownerImage }: { ownerImage?: string }) {
   const settings = useSiteSettings();
   const sectionRef = useRef<HTMLElement>(null);
-  const [activeTab, setActiveTab] = useState<LeadershipTab>("stewardship");
-  const tabId = useId();
   const owner = ownerImage || settings.ownerImageUrl || ownerFallback;
 
   const experienceText = resolveClaim(claims.aboutExperience)?.text ?? "";
-  const qualityText = resolveClaim(claims.quality)?.text ?? "";
-  const pricingText = resolveClaim(claims.pricing)?.text ?? "";
 
   useEffect(() => {
     const root = sectionRef.current;
@@ -181,137 +165,6 @@ export function FounderSection({ ownerImage }: { ownerImage?: string }) {
               engineers, fabricators and hardware merchants to supply dependable steel and building
               materials without guesswork. {experienceText}
             </p>
-
-            {/* Restrained Interactive Leadership Perspective Switcher */}
-            <div className="mt-8 border-y border-border py-6">
-              <div
-                role="tablist"
-                aria-label="Founder and leadership principles"
-                className="flex flex-wrap gap-2"
-              >
-                {LEADERSHIP_TABS.map((tab) => {
-                  const selected = activeTab === tab.key;
-                  return (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      role="tab"
-                      id={`${tabId}-tab-${tab.key}`}
-                      aria-selected={selected}
-                      aria-controls={`${tabId}-panel`}
-                      onClick={() => setActiveTab(tab.key)}
-                      className={cn(
-                        "relative min-h-10 cursor-pointer whitespace-nowrap rounded-sm border px-4 text-xs font-semibold transition-colors duration-[var(--duration-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm",
-                        selected
-                          ? "border-brand bg-brand text-white"
-                          : "border-border bg-surface text-ink/75 hover:border-brand/45 hover:text-ink",
-                      )}
-                    >
-                      {selected && (
-                        <motion.span
-                          layoutId="founder-focus-indicator"
-                          aria-hidden="true"
-                          transition={{ type: "spring", stiffness: 420, damping: 36 }}
-                          className="pointer-events-none absolute inset-x-2 -bottom-px h-[2px] bg-brand-sky"
-                        />
-                      )}
-                      <span className="relative z-10">{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div
-                id={`${tabId}-panel`}
-                role="tabpanel"
-                aria-labelledby={`${tabId}-tab-${activeTab}`}
-                className="mt-5 min-h-[84px]"
-              >
-                <AnimatePresence mode="wait" initial={false}>
-                  {activeTab === "stewardship" && (
-                    <motion.div
-                      key="stewardship"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <p className="font-display text-base font-bold text-ink">
-                        Direct personal responsibility for material orders
-                      </p>
-                      <p className="mt-1.5 max-w-[58ch] text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
-                        Every quotation request goes to a team accountable for verifying material
-                        profiles, dimensions and stock readiness before terms are agreed.
-                      </p>
-                    </motion.div>
-                  )}
-
-                  {activeTab === "standards" && (
-                    <motion.div
-                      key="standards"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <p className="font-display text-base font-bold text-ink">
-                        Clarity on grades, sizing and pricing
-                      </p>
-                      <p className="mt-1.5 max-w-[58ch] text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
-                        {qualityText} {pricingText}
-                      </p>
-                    </motion.div>
-                  )}
-
-                  {activeTab === "office" && (
-                    <motion.div
-                      key="office"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <p className="font-display text-base font-bold text-ink">
-                        Based in {formatShortLocation(settings.address)} for commercial and trade buyers
-                      </p>
-                      <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
-                        <MapPin className="size-4 shrink-0 text-brand-steel" aria-hidden />
-                        <span>{settings.address}</span>
-                      </p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-
-            {/* Clean Action Row */}
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
-              <Link
-                to="/"
-                hash="contact"
-                activeOptions={{ exact: true, includeHash: true }}
-                className="group inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-sm bg-brand-cta px-6 text-sm font-semibold text-white shadow-xs transition-colors duration-[var(--duration-fast)] hover:bg-brand-cta-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <span>Speak with our team</span>
-                <ArrowRight
-                  className="size-4 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
-                  aria-hidden
-                />
-              </Link>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                {settings.phones.map((p) => (
-                  <a
-                    key={`${p.label}-${p.href}`}
-                    href={p.href}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-border-strong bg-surface px-4 text-sm font-semibold tabular-nums text-ink transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:justify-start"
-                  >
-                    <Phone className="size-4 text-brand-steel" aria-hidden />
-                    <span>{p.display}</span>
-                  </a>
-                ))}
-              </div>
-            </div>
           </div>
         </div>
       </div>

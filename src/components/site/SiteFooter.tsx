@@ -6,15 +6,10 @@ import {
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
-  Clock,
   Mail,
-  MapPin,
-  MessageCircle,
-  Phone,
 } from "lucide-react";
 import logo from "@/assets/izems-logo.png";
-import { claims, resolveClaim } from "@/lib/company-claims";
-import { footerProductLinks, navLinks, whatsappLink } from "@/lib/site-config";
+import { footerProductLinks, navLinks } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { subscribeNewsletter } from "@/lib/contact.functions";
 import { SiteNavLink } from "@/components/site/SiteNavLink";
@@ -51,7 +46,6 @@ export function SiteFooter() {
   const [feedback, setFeedback] = useState<SubscribeState>({ status: "idle" });
   const inputId = useId();
   const feedbackId = useId();
-  const hours = resolveClaim(claims.workingHours);
 
   async function handleSubscribe(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -128,16 +122,6 @@ export function SiteFooter() {
 
             {/* Immediate direct contact strip */}
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/75 sm:text-sm">
-              {settings.phones.map((p) => (
-                <a
-                  key={`${p.label}-${p.href}`}
-                  href={p.href}
-                  className="inline-flex min-h-9 items-center gap-2 font-medium tabular-nums text-white hover:text-brand-sky"
-                >
-                  <Phone className="size-3.5 text-brand-sky" aria-hidden />
-                  <span>{p.display}</span>
-                </a>
-              ))}
               <a
                 href={`mailto:${settings.email}`}
                 className="inline-flex min-h-9 items-center gap-2 break-all text-white/85 hover:text-brand-sky"
@@ -219,8 +203,8 @@ export function SiteFooter() {
         {/* Tier 2: Reorganised Directory & Direct Quotation Conclusion */}
         <div className="grid grid-cols-1 gap-10 py-12 lg:grid-cols-12 lg:gap-8">
           {/* Paired 2-column Navigation on Mobile (<lg), independent spans on Desktop (lg+) */}
-          <div className="grid grid-cols-2 gap-8 lg:col-span-5 lg:grid-cols-5">
-            <nav aria-label="Footer company" className="lg:col-span-2">
+          <div className="grid grid-cols-2 gap-8 lg:col-span-7 lg:grid-cols-7">
+            <nav aria-label="Footer company" className="lg:col-span-3">
               <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-brand-sky">
                 Navigation
               </h3>
@@ -233,7 +217,7 @@ export function SiteFooter() {
               </ul>
             </nav>
 
-            <nav aria-label="Footer products" className="lg:col-span-3">
+            <nav aria-label="Footer products" className="lg:col-span-4">
               <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-brand-sky">
                 Product Ranges
               </h3>
@@ -258,72 +242,8 @@ export function SiteFooter() {
             </nav>
           </div>
 
-          {/* Office & Contact Directory */}
-          <div className="border-t border-white/12 pt-8 lg:col-span-4 lg:border-t-0 lg:pt-0">
-            <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-brand-sky">
-              Office &amp; Trade Desk
-            </h3>
-            <ul className="mt-4 space-y-3 text-sm text-white/78">
-              <li className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-brand-sky" aria-hidden />
-                <span className="leading-relaxed">{settings.address}</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Phone className="mt-0.5 size-4 shrink-0 text-brand-sky" aria-hidden />
-                <div className="space-y-1">
-                  {settings.phones.map((p) => (
-                    <div key={`${p.label}-${p.href}`}>
-                      <a
-                        href={p.href}
-                        className={cn(linkClass, "min-h-0 tabular-nums")}
-                      >
-                        <span>{p.display}</span>
-                        <span className="ml-1.5 text-xs text-white/60">({p.label})</span>
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Mail className="size-4 shrink-0 text-brand-sky" aria-hidden />
-                <a
-                  href={`mailto:${settings.email}`}
-                  className={cn(linkClass, "min-h-0 break-all")}
-                >
-                  {settings.email}
-                </a>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <MessageCircle className="mt-0.5 size-4 shrink-0 text-whatsapp" aria-hidden />
-                <div className="space-y-1">
-                  {settings.whatsappNumbers.map((w) => (
-                    <div key={`${w.label}-${w.number}`}>
-                      <a
-                        href={whatsappLink(undefined, w.number, settings.shortName)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={cn(linkClass, "min-h-0 font-medium tabular-nums text-white")}
-                      >
-                        <span>{w.display}</span>
-                        <span className="ml-1.5 text-xs font-normal text-white/60">
-                          ({w.label})
-                        </span>
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              </li>
-              {hours && (
-                <li className="flex items-start gap-2.5">
-                  <Clock className="mt-0.5 size-4 shrink-0 text-brand-sky" aria-hidden />
-                  <span>{hours.text}</span>
-                </li>
-              )}
-            </ul>
-          </div>
-
           {/* Dedicated Quotation & Catalogue Panel */}
-          <div className="flex flex-col justify-between rounded-sm border border-white/18 bg-brand-navy-darkest/75 p-5 sm:p-6 lg:col-span-3">
+          <div className="flex flex-col justify-between rounded-sm border border-white/18 bg-brand-navy-darkest/75 p-5 sm:p-6 lg:col-span-5">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-brand-sky">
                 Project quotations

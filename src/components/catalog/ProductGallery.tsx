@@ -3,7 +3,15 @@ import { AnimatePresence, motion } from "motion/react";
 import { ProductImage } from "@/components/site/ProductImage";
 import { cn } from "@/lib/utils";
 
-export function ProductGallery({ images, name }: { images: string[]; name: string }) {
+export function ProductGallery({
+  images,
+  name,
+  fallbackSlug,
+}: {
+  images: string[];
+  name: string;
+  fallbackSlug?: string | null;
+}) {
   const [index, setIndex] = useState(0);
   const list = images.length ? images : [null];
   const current = list[Math.min(index, list.length - 1)];
@@ -13,14 +21,20 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
       <div className="relative aspect-square overflow-hidden rounded-sm border border-border bg-white sm:aspect-[4/3] lg:aspect-square">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={current ?? "fallback"}
+            key={current ?? fallbackSlug ?? "fallback"}
             initial={{ opacity: 0.65 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0.65 }}
             transition={{ duration: 0.18 }}
             className="size-full"
           >
-            <ProductImage src={current} alt={name} eager className="object-contain" />
+            <ProductImage
+              src={current}
+              fallbackSlug={fallbackSlug}
+              alt={name}
+              eager
+              className="object-contain"
+            />
           </motion.div>
         </AnimatePresence>
       </div>
@@ -38,7 +52,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
                   i === index ? "border-brand" : "border-transparent hover:border-alloy",
                 )}
               >
-                <ProductImage src={src} alt="" />
+                <ProductImage src={src} fallbackSlug={i === 0 ? fallbackSlug : undefined} alt="" />
               </button>
             </li>
           ))}

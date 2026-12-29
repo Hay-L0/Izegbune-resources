@@ -1,6 +1,4 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, Phone } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import gsap from "gsap";
 import heroCampaignWide from "@/assets/images/hero_steel_campaign_wide_1798203665897.jpg";
@@ -220,44 +218,6 @@ export function HeroSlider() {
               Steel pipes, hollow tubes, sheets and structural sections supplied for construction,
               fabrication and industrial projects.
             </p>
-
-            <div
-              data-hero="text-step"
-              className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center"
-            >
-              <Link
-                to="/products"
-                className="group inline-flex h-12 items-center justify-center gap-2.5 whitespace-nowrap rounded-sm bg-white px-7 text-sm font-bold text-ink shadow-md transition-[color,background-color,transform] duration-[var(--duration-fast)] hover:-translate-y-px hover:bg-brand-sky active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy"
-              >
-                <span>Explore Products</span>
-                <ArrowRight
-                  className="size-4 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
-                  aria-hidden
-                />
-              </Link>
-
-              <Link
-                to="/"
-                hash="contact"
-                activeOptions={{ exact: true, includeHash: true }}
-                className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-sm border border-brand-sky/45 bg-brand-cta px-7 text-sm font-semibold text-white shadow-sm transition-[color,background-color,border-color,transform] duration-[var(--duration-fast)] hover:-translate-y-px hover:border-brand-sky hover:bg-brand-cta-hover active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy"
-              >
-                Request a Quote
-              </Link>
-
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                {settings.phones.map((p) => (
-                  <a
-                    key={`${p.label}-${p.href}`}
-                    href={p.href}
-                    className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-1.5 text-sm font-medium tabular-nums text-white/85 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky sm:justify-start"
-                  >
-                    <Phone className="size-4 text-brand-sky" aria-hidden />
-                    <span>{p.display}</span>
-                  </a>
-                ))}
-              </div>
-            </div>
           </div>
 
           {/* Interactive Material Range Spectrum Switcher anchored at the base of the colour field */}
@@ -368,22 +328,6 @@ export function HeroSlider() {
                   </div>
                 </motion.div>
               </AnimatePresence>
-
-              <Link
-                to="/products"
-                search={activeSlide.query ? { q: activeSlide.query } : undefined}
-                className="group inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start whitespace-nowrap rounded-sm border border-white/35 bg-ink/60 px-4 text-xs font-semibold text-white backdrop-blur-[4px] transition-colors hover:border-white hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky sm:self-auto sm:text-sm"
-              >
-                <span>
-                  {activeSlide.query
-                    ? `Browse ${activeSlide.label.toLowerCase()}`
-                    : "Open catalogue"}
-                </span>
-                <ArrowUpRight
-                  className="size-4 transition-transform duration-[var(--duration-fast)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                  aria-hidden
-                />
-              </Link>
             </div>
           </div>
         </div>

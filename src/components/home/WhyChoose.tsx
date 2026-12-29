@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -196,18 +195,6 @@ export function WhyChoose() {
                 Straightforward specification checking, consolidated product sourcing and clear
                 quotations from the first enquiry through dispatch.
               </p>
-              <Link
-                to="/"
-                hash="contact"
-                activeOptions={{ exact: true, includeHash: true }}
-                className="group mt-7 inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-sm bg-white px-6 text-sm font-bold text-ink transition-colors hover:bg-brand-sky focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy"
-              >
-                <span>Send your material list</span>
-                <ArrowRight
-                  className="size-4 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
-                  aria-hidden
-                />
-              </Link>
             </div>
           </div>
 
@@ -368,19 +355,6 @@ export function WhyChoose() {
                 {currentStep.note}
               </motion.p>
             </AnimatePresence>
-
-            <Link
-              to="/"
-              hash="contact"
-              activeOptions={{ exact: true, includeHash: true }}
-              className="group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-brand hover:text-ink"
-            >
-              <span>Start enquiry</span>
-              <ArrowRight
-                className="size-4 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
-                aria-hidden
-              />
-            </Link>
           </div>
         </div>
       </div>

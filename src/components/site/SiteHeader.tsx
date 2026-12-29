@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ChevronDown, Menu, MessageCircle, Phone } from "lucide-react";
+import { ChevronDown, Menu } from "lucide-react";
 import logo from "@/assets/izems-logo.png";
-import { footerProductLinks, navLinks, whatsappLink } from "@/lib/site-config";
+import { footerProductLinks, navLinks } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -131,19 +131,6 @@ export function SiteHeader({ variant = "solid" }: Props) {
 
           {/* Zone 3: Business Actions & Mobile Menu Trigger */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <a
-              href={settings.phoneHref}
-              className={cn(
-                "hidden items-center gap-2 whitespace-nowrap rounded-sm px-2 py-2 text-sm font-medium tabular-nums transition-colors duration-[var(--duration-fast)] focus-visible:outline-none focus-visible:ring-2 xl:inline-flex",
-                clear
-                  ? "text-white/90 hover:text-white focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
-                  : "text-foreground/80 hover:text-brand focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
-              )}
-            >
-              <Phone className="size-4 shrink-0" aria-hidden />
-              <span>{settings.phone}</span>
-            </a>
-
             <Button
               asChild
               variant="brand"
@@ -289,29 +276,6 @@ export function SiteHeader({ variant = "solid" }: Props) {
                       Request a Quote
                     </Link>
                   </Button>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    {settings.phones.map((p) => (
-                      <Button key={`${p.label}-${p.href}`} asChild variant="outline" size="default" className="h-11 w-full px-2.5 text-xs tabular-nums">
-                        <a href={p.href} aria-label={`Call ${p.label}: ${p.display}`}>
-                          <Phone className="size-3.5 shrink-0" aria-hidden />
-                          <span>{p.display}</span>
-                        </a>
-                      </Button>
-                    ))}
-                    {settings.whatsappNumbers.map((w) => (
-                      <Button key={`${w.label}-${w.number}`} asChild variant="outline" size="default" className="h-11 w-full px-2.5 text-xs tabular-nums">
-                        <a
-                          href={whatsappLink(undefined, w.number, settings.shortName)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${w.label}: ${w.display}`}
-                        >
-                          <MessageCircle className="size-3.5 shrink-0 text-whatsapp" aria-hidden />
-                          <span>WA {w.display}</span>
-                        </a>
-                      </Button>
-                    ))}
-                  </div>
                 </div>
               </SheetContent>
             </Sheet>

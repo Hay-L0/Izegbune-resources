@@ -24,6 +24,7 @@ export function ProductCard({ product, categoryName, onInquire }: Props) {
       >
         <ProductImage
           src={product.image_url}
+          fallbackSlug={product.slug}
           alt={product.name}
           className="izems-zoom transition-transform duration-500 ease-[var(--ease-industrial)] group-hover:scale-[1.03]"
         />

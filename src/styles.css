@@ -537,10 +537,36 @@
 
 /* orbital testimonial card surface transitions (transform, opacity & filter driven by rAF) */
 .izems-orbit-card {
-  transition:
-    border-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity, filter;
+  border-color: color-mix(in oklab, var(--border) 80%, transparent);
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 0.1),
+    0 2px 4px -2px rgb(0 0 0 / 0.1);
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.izems-orbit-card[data-spotlight="true"] {
+  border-color: color-mix(in oklab, var(--brand-navy) 14%, transparent);
+  box-shadow: 0 22px 50px -14px rgba(11, 61, 145, 0.2);
+}
+
+/* mobile Swiper JS EffectCards deck */
+.izems-mobile-cards.swiper-cards {
+  overflow: visible;
+}
+
+.izems-mobile-cards .swiper-slide {
+  border-radius: 1rem;
+  box-shadow: 0 18px 40px -14px rgba(11, 61, 145, 0.16);
+}
+
+.izems-mobile-cards .swiper-slide-active {
+  border-color: color-mix(in oklab, var(--brand-navy) 16%, transparent);
+  box-shadow: 0 22px 46px -14px rgba(11, 61, 145, 0.22);
+}
+
+.izems-mobile-cards.swiper-3d .swiper-slide-shadow {
+  background: rgba(11, 61, 145, 0.085);
 }
 
 @media (prefers-reduced-motion: reduce) {

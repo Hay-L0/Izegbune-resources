@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  getPresetProductImageBySlug,
+  resolvePresetProductImage,
+} from "@/lib/preset-product-images";
 import { cn } from "@/lib/utils";
 
 /** Inline branded placeholder — never 404s, works offline and on any host. */
@@ -20,23 +24,45 @@ const PLACEHOLDER =
 type Props = {
   src?: string | null;
   alt: string;
+  /** Product slug used to resolve or fall back to its preset photography. */
+  fallbackSlug?: string | null;
   className?: string;
   /** Skip lazy loading for above-the-fold images. */
   eager?: boolean;
 };
 
 /**
- * Product/media image with a guaranteed fallback. If the stored file is
- * missing, moved, or the storage host is unreachable, a branded placeholder
- * is shown instead of a broken image icon.
+ * Product/media image with preset resolution and resilient fallback.
+ * Seeded catalogue items resolve to their local `/products/*.jpg` presets while
+ * custom uploaded admin photos load normally (with query-proxy retry in dev).
  */
-export function ProductImage({ src, alt, className, eager }: Props) {
-  const [failed, setFailed] = useState(false);
+export function ProductImage({ src, alt, fallbackSlug, className, eager }: Props) {
+  const candidates = useMemo(() => {
+    const list: string[] = [];
+    const primary = resolvePresetProductImage(src, fallbackSlug);
+    if (primary) {
+      list.push(primary);
+      if (primary.startsWith("/api/public/media/")) {
+        const mediaPath = primary.slice("/api/public/media/".length);
+        if (mediaPath) {
+          list.push(`/api/public/media?path=${encodeURIComponent(mediaPath)}`);
+        }
+      }
+    }
+    const presetFallback = getPresetProductImageBySlug(fallbackSlug);
+    if (presetFallback && !list.includes(presetFallback)) {
+      list.push(presetFallback);
+    }
+    list.push(PLACEHOLDER);
+    return list;
+  }, [src, fallbackSlug]);
 
-  // Reset the error state when the source changes (e.g. after re-upload).
-  useEffect(() => setFailed(false), [src]);
+  const [stage, setStage] = useState(0);
 
-  const resolved = !src || failed ? PLACEHOLDER : src;
+  // Reset fallback stage when the source or slug changes (e.g. after re-upload).
+  useEffect(() => setStage(0), [src, fallbackSlug]);
+
+  const resolved = candidates[Math.min(stage, candidates.length - 1)] ?? PLACEHOLDER;
 
   return (
     <img
@@ -44,7 +70,7 @@ export function ProductImage({ src, alt, className, eager }: Props) {
       alt={alt}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
-      onError={() => setFailed(true)}
+      onError={() => setStage((s) => (s + 1 < candidates.length ? s + 1 : s))}
       className={cn("size-full object-cover", className)}
     />
   );

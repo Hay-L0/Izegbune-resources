@@ -119,7 +119,11 @@ export function ProductPreviewDialog({
             <TabsContent value="detail" className="mt-0">
               <div className="rounded-md border border-border bg-surface p-6 sm:p-8">
                 <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
-                  <ProductGallery images={images} name={product.name || "Untitled Product"} />
+                  <ProductGallery
+                    images={images}
+                    name={product.name || "Untitled Product"}
+                    fallbackSlug={product.slug}
+                  />
 
                   <div>
                     {categoryName && (
@@ -222,7 +226,11 @@ export function ProductPreviewDialog({
               <div className="mx-auto max-w-sm">
                 <article className="flex flex-col overflow-hidden rounded-md border border-border bg-surface shadow-xs">
                   <div className="relative aspect-[4/3] overflow-hidden border-b border-border/70 bg-surface-sunken">
-                    <ProductImage src={product.image_url} alt={product.name || "Product"} />
+                    <ProductImage
+                      src={product.image_url}
+                      fallbackSlug={product.slug}
+                      alt={product.name || "Product"}
+                    />
                     {product.is_featured && (
                       <span className="absolute left-3 top-3 rounded-xs bg-ink/90 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white">
                         Featured

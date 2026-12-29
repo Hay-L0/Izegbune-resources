@@ -1,8 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
   CheckCircle2,
   Clock,
   Mail,
@@ -12,10 +16,13 @@ import {
   Send,
 } from "lucide-react";
 import { createScope, createTimeline, svg } from "animejs";
-import { whatsappLink } from "@/lib/site-config";
+import heroDetailSquare from "@/assets/images/hero_steel_detail_square_1798203667054.jpg";
+import { homeProductCategories } from "@/lib/home-media";
+import { formatShortLocation, whatsappLink } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { submitContact } from "@/lib/contact.functions";
 import { claims, resolveClaim } from "@/lib/company-claims";
+import { ChromaticBeamEmblem } from "@/components/home/IndustrialGeometry";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -143,6 +150,16 @@ export function ContactSection() {
     }
   }
 
+  function handleQuickFill(label: string) {
+    setForm((f) => ({
+      ...f,
+      message: `Hello, I'd like to request a quote for: ${label}.`,
+    }));
+    setPrefillTopic(label);
+    setFeedback({ status: "idle" });
+    setTimeout(() => messageRef.current?.focus({ preventScroll: false }), 120);
+  }
+
   const hours = resolveClaim(claims.workingHours);
 
   return (
@@ -150,67 +167,163 @@ export function ContactSection() {
       id="contact"
       ref={sectionRef}
       aria-labelledby="contact-heading"
-      className="izems-public bg-surface py-16 sm:py-24 lg:py-28"
+      className="izems-public bg-surface"
     >
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 2xl:max-w-[1520px] 2xl:px-12">
-        {/* Signature Section Introduction */}
-        <div className="relative mb-10 border-b border-border pb-6 sm:mb-12">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+      {/* Merged Top Conversion Band — single dedicated hub for Explore Products, Request a Quote, WhatsApp & Quick Pre-Fill */}
+      <div
+        id="quote"
+        className="izems-chromatic-cta izems-chromatic-bars relative isolate overflow-hidden bg-brand-navy-darkest py-14 text-white sm:py-18 lg:py-20"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-[46%] overflow-hidden opacity-[0.16] mix-blend-luminosity lg:block"
+        >
+          <img
+            src={heroDetailSquare}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="size-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-brand-navy via-brand-navy/65 to-transparent" />
+        </div>
+
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 2xl:max-w-[1520px] 2xl:px-12">
+          <div className="relative flex flex-col justify-between gap-4 border-b border-white/18 pb-6 sm:flex-row sm:items-end">
             <div className="flex items-center gap-3.5">
-              <svg
-                viewBox="0 0 32 32"
-                fill="none"
-                aria-hidden="true"
-                className="size-7 shrink-0 text-brand-steel"
-              >
-                <rect
-                  data-contact="intro-icon"
-                  x="4"
-                  y="7"
-                  width="24"
-                  height="18"
-                  rx="1.5"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                />
-                <path
-                  data-contact="intro-icon"
-                  d="m5 8 11 9 11-9"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                />
-              </svg>
+              <ChromaticBeamEmblem className="h-8 w-auto text-brand-sky" />
               <div>
-                <p className="text-xs font-semibold tracking-[0.04em] text-brand sm:text-[13px]">
-                  Contact &amp; quotation desk
+                <p className="text-xs font-semibold tracking-[0.04em] text-brand-sky sm:text-[13px]">
+                  Quotations &amp; contact desk
                 </p>
-                <p className="mt-0.5 text-sm text-muted-foreground">
-                  Send specifications directly or reach our office by phone, email or WhatsApp.
+                <p className="mt-0.5 text-xs text-white/75 sm:text-sm">
+                  Explore products, request an itemised quote, chat on WhatsApp, or message us below.
                 </p>
               </div>
             </div>
-            <p className="font-mono text-xs tabular-nums text-muted-foreground">
-              {settings.phones.map((p) => p.display).join(" · ")}
-            </p>
+            <svg
+              viewBox="0 0 32 32"
+              fill="none"
+              aria-hidden="true"
+              className="hidden size-7 shrink-0 text-brand-sky/75 sm:block"
+            >
+              <rect
+                data-contact="intro-icon"
+                x="4"
+                y="7"
+                width="24"
+                height="18"
+                rx="1.5"
+                stroke="currentColor"
+                strokeWidth="1.6"
+              />
+              <path
+                data-contact="intro-icon"
+                d="m5 8 11 9 11-9"
+                stroke="currentColor"
+                strokeWidth="1.6"
+              />
+            </svg>
+            <span
+              data-contact="intro-rule"
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-px left-0 h-[2px] w-28 origin-left bg-brand-sky sm:w-40"
+            />
           </div>
-          <span
-            data-contact="intro-rule"
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-px left-0 h-[2px] w-28 origin-left bg-brand-cta sm:w-40"
-          />
+
+          <div className="mt-9 grid grid-cols-1 gap-9 lg:mt-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+            <div className="lg:col-span-7">
+              <h2
+                id="contact-heading"
+                className="max-w-[18ch] text-balance font-display text-[clamp(2rem,3.5vw,3.1rem)] font-extrabold leading-[1.06] tracking-[-0.028em] text-white"
+              >
+                Tell us what your project needs.
+              </h2>
+              <p className="mt-4 max-w-[52ch] text-base leading-relaxed text-white/82 sm:text-lg">
+                Browse our catalogue, open the quotation desk, chat on WhatsApp, or reach our{" "}
+                {formatShortLocation(settings.address)} office directly below.
+              </p>
+
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Button
+                  asChild
+                  size="xl"
+                  className="whitespace-nowrap rounded-sm bg-white px-7 font-bold text-ink hover:bg-brand-sky focus-visible:ring-white focus-visible:ring-offset-brand-navy"
+                >
+                  <Link to="/products">
+                    <span>Explore Products</span>
+                    <ArrowUpRight className="size-4" aria-hidden />
+                  </Link>
+                </Button>
+
+                <Button
+                  asChild
+                  size="xl"
+                  className="whitespace-nowrap rounded-sm border border-brand-sky/45 bg-brand-cta px-7 font-semibold text-white shadow-sm hover:border-brand-sky hover:bg-brand-cta-hover focus-visible:ring-white focus-visible:ring-offset-brand-navy"
+                >
+                  <Link to="/quote">
+                    <span>Request a Quote</span>
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                </Button>
+
+                <Button
+                  asChild
+                  size="xl"
+                  className="whitespace-nowrap rounded-sm border border-whatsapp bg-whatsapp px-6 text-white shadow-sm hover:border-whatsapp-hover hover:bg-whatsapp-hover focus-visible:ring-white focus-visible:ring-offset-brand-navy"
+                >
+                  <a
+                    href={whatsappLink(undefined, settings.whatsappNumber, settings.shortName)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <MessageCircle className="size-4" aria-hidden />
+                    WhatsApp
+                  </a>
+                </Button>
+              </div>
+            </div>
+
+            <div className="rounded-sm border border-white/18 bg-brand-navy-darkest/75 p-5 backdrop-blur-[2px] sm:p-6 lg:col-span-5">
+              <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-brand-sky">
+                Quick enquiry pre-fill
+              </p>
+              <p className="mt-1.5 text-sm text-white/75">
+                Pick a steel division to pre-fill the enquiry form directly below.
+              </p>
+
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                {homeProductCategories.map((cat) => (
+                  <button
+                    key={cat.q}
+                    type="button"
+                    onClick={() => handleQuickFill(cat.label)}
+                    className="group flex min-h-11 cursor-pointer items-center justify-between rounded-sm border border-white/20 bg-white/[0.06] px-4 py-2.5 text-left text-sm font-semibold text-white transition-[border-color,background-color] duration-[var(--duration-fast)] hover:border-white hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    <span className="truncate">{cat.label}</span>
+                    <ArrowDownRight
+                      className="ml-2 size-4 shrink-0 text-brand-sky transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5 group-hover:translate-y-0.5 group-hover:text-white"
+                      aria-hidden
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
+      </div>
+
+      {/* Attached Contact Directory & Project Enquiry Form */}
+      <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 sm:py-20 lg:px-10 lg:py-24 2xl:max-w-[1520px] 2xl:px-12">
 
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Left column: Heading + contact directory */}
           <div className="lg:col-span-5">
-            <h2
-              id="contact-heading"
-              className="text-balance font-display text-[clamp(1.95rem,3.4vw,3rem)] font-extrabold leading-[1.06] tracking-[-0.028em] text-ink"
-            >
-              Request a quote or send us a message.
-            </h2>
-            <p className="mt-4 max-w-[44ch] text-base leading-[1.68] text-muted-foreground sm:text-lg">
-              Tell us what you need and our team will get back to you with pricing and availability.
+            <h3 className="text-balance font-display text-[clamp(1.6rem,2.6vw,2.25rem)] font-extrabold leading-[1.1] tracking-[-0.025em] text-ink">
+              Direct office details
+            </h3>
+            <p className="mt-3 max-w-[44ch] text-base leading-[1.68] text-muted-foreground">
+              Reach our team by phone, email or WhatsApp, or send your specifications using the form.
             </p>
 
             <ul className="mt-10 border-t border-border">

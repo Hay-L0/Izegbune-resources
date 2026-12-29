@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, MessageSquarePlus } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { AnimatePresence, motion, useMotionValue, useSpring } from "motion/react";
 import { animate, createScope, stagger } from "animejs";
 import { industries } from "@/lib/site-content";
@@ -97,18 +97,6 @@ export function IndustriesSection() {
     e.preventDefault();
     setActive(target);
     tabRefs.current[target]?.focus();
-  }
-
-  function inquireSector() {
-    window.dispatchEvent(
-      new CustomEvent("izems:inquiry", {
-        detail: `${visual.rangeLabel} (${current.name})`,
-      }),
-    );
-    const el = document.getElementById("contact");
-    if (!el) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   }
 
   return (
@@ -288,14 +276,6 @@ export function IndustriesSection() {
                       Typical range · {visual.rangeLabel}
                     </span>
                     <div className="flex flex-wrap items-center gap-4">
-                      <button
-                        type="button"
-                        onClick={inquireSector}
-                        className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm text-sm font-semibold text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-sky"
-                      >
-                        <MessageSquarePlus className="size-4 text-brand-sky" aria-hidden />
-                        <span>Enquire</span>
-                      </button>
                       <Link
                         to="/products"
                         search={{ q: visual.rangeQuery }}

@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
+import { resolvePresetProductImage } from "@/lib/preset-product-images";
 import { formatDate, logActivity, toneClass } from "@/lib/admin-ui";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/admin/AdminShell";
@@ -844,8 +845,12 @@ function ProductsAdmin() {
                               aria-label={`Preview ${p.name}`}
                               className="size-12 shrink-0 cursor-pointer overflow-hidden rounded-md border border-border bg-white transition-transform hover:scale-[1.03]"
                             >
-                              {p.image_url ? (
-                                <ProductImage src={p.image_url} alt={p.name} />
+                              {resolvePresetProductImage(p.image_url, p.slug) ? (
+                                <ProductImage
+                                  src={p.image_url}
+                                  fallbackSlug={p.slug}
+                                  alt={p.name}
+                                />
                               ) : (
                                 <div className="flex size-full items-center justify-center bg-surface-sunken text-muted-foreground">
                                   <ImagePlus className="size-4" aria-hidden />
@@ -1067,8 +1072,8 @@ function ProductsAdmin() {
                   >
                     <div className="flex items-start gap-3">
                       <div className="size-16 shrink-0 overflow-hidden rounded-md border border-border bg-white">
-                        {p.image_url ? (
-                          <ProductImage src={p.image_url} alt={p.name} />
+                        {resolvePresetProductImage(p.image_url, p.slug) ? (
+                          <ProductImage src={p.image_url} fallbackSlug={p.slug} alt={p.name} />
                         ) : (
                           <div className="flex size-full items-center justify-center bg-surface-sunken text-muted-foreground">
                             <ImagePlus className="size-5" aria-hidden />

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -89,26 +89,6 @@ export function AboutSection() {
               {settings.name} supplies structural sections, pipes, sheets and bars to active
               sites, fabrication workshops and resellers. {aboutText}
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link
-                to="/"
-                hash="contact"
-                activeOptions={{ exact: true, includeHash: true }}
-                className="group inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-sm bg-brand px-6 text-sm font-semibold text-white transition-colors duration-[var(--duration-fast)] hover:bg-brand-navy-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <span>Work with us</span>
-                <ArrowRight
-                  className="size-4 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
-                  aria-hidden
-                />
-              </Link>
-              <Link
-                to="/products"
-                className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-sm border border-border-strong bg-surface px-6 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                Browse catalogue
-              </Link>
-            </div>
           </div>
         </div>
 
@@ -243,18 +223,15 @@ export function AboutSection() {
                         >
                           {settings.email}
                         </a>
-                        , or call{" "}
-                        {settings.phones.map((p, idx) => (
-                          <span key={`${p.label}-${p.href}`}>
-                            {idx > 0 && " / "}
-                            <a
-                              href={p.href}
-                              className="font-semibold tabular-nums text-brand hover:underline"
-                            >
-                              {p.display}
-                            </a>
-                          </span>
-                        ))}{" "}
+                        , or reach our{" "}
+                        <Link
+                          to="/"
+                          hash="contact"
+                          activeOptions={{ exact: true, includeHash: true }}
+                          className="font-semibold text-brand hover:underline"
+                        >
+                          contact desk
+                        </Link>{" "}
                         for current stock enquiries.
                       </p>
                     </motion.div>

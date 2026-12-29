@@ -24,11 +24,15 @@ const uuid = z.object({ userId: z.string().uuid() });
 async function assertOwner(supabase: {
   from: (t: "profiles") => {
     select: (c: string) => {
-      eq: (c: string, v: string) => { maybeSingle: () => Promise<{ data: { is_owner: boolean } | null }> };
+      eq: (
+        c: string,
+        v: string,
+      ) => { maybeSingle: () => Promise<{ data: { is_owner: boolean } | null; error?: { message: string } | null }> };
     };
   };
 }, userId: string) {
-  const { data } = await supabase.from("profiles").select("is_owner").eq("id", userId).maybeSingle();
+  const { data, error } = await supabase.from("profiles").select("is_owner").eq("id", userId).maybeSingle();
+  if (error) throw new Error(error.message);
   if (!data?.is_owner) throw new Error("Only the owner can manage administrator accounts.");
 }
 
@@ -39,11 +43,18 @@ export const listAccounts = createServerFn({ method: "GET" })
     await assertOwner(supabase as never, userId);
 
     const { supabaseAdmin } = await import("@/lib/supabase/client.server");
-    const [{ data: profiles }, { data: roles }, authUsers] = await Promise.all([
+    const [profilesRes, rolesRes, authUsers] = await Promise.all([
       supabaseAdmin.from("profiles").select("id,full_name,email,phone,account_status,is_owner,created_at"),
       supabaseAdmin.from("user_roles").select("user_id,role"),
       supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     ]);
+
+    if (profilesRes.error) throw new Error(profilesRes.error.message);
+    if (rolesRes.error) throw new Error(rolesRes.error.message);
+    if (authUsers.error) throw new Error(authUsers.error.message);
+
+    const profiles = profilesRes.data;
+    const roles = rolesRes.data;
 
     const rank: Record<ManagedRole, number> = { admin: 3, staff: 2, customer: 1 };
     const roleMap = new Map<string, ManagedRole>();
@@ -52,7 +63,7 @@ export const listAccounts = createServerFn({ method: "GET" })
       const current = roleMap.get(r.user_id);
       if (!current || rank[role] > rank[current]) roleMap.set(r.user_id, role);
     }
-    const authMap = new Map(authUsers.data.users.map((u) => [u.id, u]));
+    const authMap = new Map((authUsers.data?.users ?? []).map((u) => [u.id, u]));
 
     return (profiles ?? []).map((p) => {
       const au = authMap.get(p.id);
@@ -100,10 +111,14 @@ export const createStaffAccount = createServerFn({ method: "POST" })
     }
     const id = created.data.user.id;
 
-    await supabaseAdmin
+    const profileRes = await supabaseAdmin
       .from("profiles")
       .upsert({ id, email, full_name: data.fullName, account_status: "active" });
-    await supabaseAdmin.from("user_roles").delete().eq("user_id", id);
+    if (profileRes.error) throw new Error(profileRes.error.message);
+
+    const clearRoleRes = await supabaseAdmin.from("user_roles").delete().eq("user_id", id);
+    if (clearRoleRes.error) throw new Error(clearRoleRes.error.message);
+
     const { error } = await supabaseAdmin.from("user_roles").insert({ user_id: id, role: data.role });
     if (error) throw new Error(error.message);
 
@@ -119,14 +134,16 @@ export const setAccountRole = createServerFn({ method: "POST" })
     await assertOwner(context.supabase as never, context.userId);
     const { supabaseAdmin } = await import("@/lib/supabase/client.server");
 
-    const { data: target } = await supabaseAdmin
+    const { data: target, error: targetError } = await supabaseAdmin
       .from("profiles")
       .select("is_owner")
       .eq("id", data.userId)
       .maybeSingle();
+    if (targetError) throw new Error(targetError.message);
     if (target?.is_owner) throw new Error("The owner's role cannot be changed.");
 
-    await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId);
+    const { error: deleteError } = await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId);
+    if (deleteError) throw new Error(deleteError.message);
     const { error } = await supabaseAdmin
       .from("user_roles")
       .insert({ user_id: data.userId, role: data.role });
@@ -143,11 +160,12 @@ export const setAccountStatus = createServerFn({ method: "POST" })
     await assertOwner(context.supabase as never, context.userId);
     const { supabaseAdmin } = await import("@/lib/supabase/client.server");
 
-    const { data: target } = await supabaseAdmin
+    const { data: target, error: targetError } = await supabaseAdmin
       .from("profiles")
       .select("is_owner")
       .eq("id", data.userId)
       .maybeSingle();
+    if (targetError) throw new Error(targetError.message);
     if (target?.is_owner) throw new Error("The owner account cannot be disabled.");
 
     const { error } = await supabaseAdmin
@@ -157,11 +175,10 @@ export const setAccountStatus = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
 
     // Disabled accounts are signed out everywhere immediately.
-    if (data.status !== "active") {
-      await supabaseAdmin.auth.admin.updateUserById(data.userId, { ban_duration: "876000h" });
-    } else {
-      await supabaseAdmin.auth.admin.updateUserById(data.userId, { ban_duration: "none" });
-    }
+    const banRes = await supabaseAdmin.auth.admin.updateUserById(data.userId, {
+      ban_duration: data.status !== "active" ? "876000h" : "none",
+    });
+    if (banRes.error) throw new Error(banRes.error.message);
     return { ok: true as const };
   });
 
@@ -173,11 +190,12 @@ export const deleteAccount = createServerFn({ method: "POST" })
     if (data.userId === context.userId) throw new Error("You cannot delete your own account.");
 
     const { supabaseAdmin } = await import("@/lib/supabase/client.server");
-    const { data: target } = await supabaseAdmin
+    const { data: target, error: targetError } = await supabaseAdmin
       .from("profiles")
       .select("is_owner")
       .eq("id", data.userId)
       .maybeSingle();
+    if (targetError) throw new Error(targetError.message);
     if (target?.is_owner) throw new Error("The owner account cannot be deleted.");
 
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
@@ -203,15 +221,17 @@ export const resetStaffPassword = createServerFn({ method: "POST" })
 export const getMyAccess = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: profile } = await context.supabase
+    const { data: profile, error: profileError } = await context.supabase
       .from("profiles")
       .select("is_owner,account_status,full_name,email")
       .eq("id", context.userId)
       .maybeSingle();
-    const { data: roles } = await context.supabase
+    if (profileError) throw new Error(profileError.message);
+    const { data: roles, error: rolesError } = await context.supabase
       .from("user_roles")
       .select("role")
       .eq("user_id", context.userId);
+    if (rolesError) throw new Error(rolesError.message);
     return {
       isOwner: Boolean(profile?.is_owner),
       status: (profile?.account_status ?? "active") as AccountStatus,

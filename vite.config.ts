@@ -34,6 +34,19 @@ export default defineConfig({
     rolldownOptions: { onwarn },
   },
 
+  environments: {
+    ssr: {
+      build: {
+        rolldownOptions: {
+          onwarn,
+          output: {
+            codeSplitting: false,
+          },
+        },
+      },
+    },
+  },
+
   resolve: {
     dedupe: [
       "react",
@@ -47,7 +60,7 @@ export default defineConfig({
     tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tailwindcss(),
     tanstackStart({ server: { entry: "server" } }),
-    nitro({ preset, noExternals: ["tslib"] }),
+    nitro({ preset, noExternals: ["tslib"], inlineDynamicImports: true }),
     viteReact(),
   ],
 });

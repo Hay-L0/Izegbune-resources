@@ -25,6 +25,7 @@ import { uploadMedia } from "@/lib/media";
 import { formatDateTime, logActivity } from "@/lib/admin-ui";
 import {
   PUBLIC_SITE_SETTING_KEYS,
+  normalizePhoneKey,
   resolvePublicSiteConfig,
   siteConfig,
   toTelHref,
@@ -62,15 +63,19 @@ type SettingsRow = {
 
 type CompanyFormState = {
   companyName: string;
+  companyTagline: string;
   businessEmail: string;
   primaryPhone: string;
   additionalPhones: string[];
   whatsappNumbers: string[];
   businessAddress: string;
+  founderName: string;
+  founderRole: string;
 };
 
 type FieldErrors = {
   companyName?: string;
+  companyTagline?: string;
   businessEmail?: string;
   primaryPhone?: string;
   additionalPhones?: string;
@@ -78,6 +83,8 @@ type FieldErrors = {
   whatsappNumbers?: string;
   whatsappNumberRows?: Record<number, string>;
   businessAddress?: string;
+  founderName?: string;
+  founderRole?: string;
 };
 
 const MAX_OWNER_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -106,6 +113,11 @@ const companySettingsSchema = z.object({
     .trim()
     .min(2, "Company display name is required (at least 2 characters).")
     .max(120, "Company display name must be 120 characters or fewer."),
+  companyTagline: z
+    .string()
+    .trim()
+    .min(2, "Company tagline is required (at least 2 characters).")
+    .max(120, "Company tagline must be 120 characters or fewer."),
   businessEmail: z
     .string()
     .trim()
@@ -120,28 +132,44 @@ const companySettingsSchema = z.object({
     .trim()
     .min(5, "Business address is required (at least 5 characters).")
     .max(300, "Business address must be 300 characters or fewer."),
+  founderName: z
+    .string()
+    .trim()
+    .min(2, "Founder name is required (at least 2 characters).")
+    .max(100, "Founder name must be 100 characters or fewer."),
+  founderRole: z
+    .string()
+    .trim()
+    .min(2, "Founder role/title is required (at least 2 characters).")
+    .max(100, "Founder role/title must be 100 characters or fewer."),
 });
 
 function buildFormFromMap(map?: Record<string, string>): CompanyFormState {
   const resolved = resolvePublicSiteConfig(map);
   return {
     companyName: resolved.name,
+    companyTagline: resolved.tagline,
     businessEmail: resolved.email,
     primaryPhone: resolved.phone,
     additionalPhones: [...resolved.additionalPhones],
     whatsappNumbers: resolved.whatsappNumbers.map((w) => w.display),
     businessAddress: resolved.address,
+    founderName: resolved.founder.name,
+    founderRole: resolved.founder.role,
   };
 }
 
 function normalizeFormSnapshot(form: CompanyFormState): string {
   return JSON.stringify({
     companyName: form.companyName.trim(),
+    companyTagline: form.companyTagline.trim(),
     businessEmail: form.businessEmail.trim(),
     primaryPhone: form.primaryPhone.trim(),
     additionalPhones: form.additionalPhones.map((v) => v.trim()),
     whatsappNumbers: form.whatsappNumbers.map((v) => v.trim()),
     businessAddress: form.businessAddress.trim(),
+    founderName: form.founderName.trim(),
+    founderRole: form.founderRole.trim(),
   });
 }
 
@@ -150,29 +178,37 @@ function validateCompanyForm(form: CompanyFormState): FieldErrors {
 
   const base = companySettingsSchema.safeParse({
     companyName: form.companyName,
+    companyTagline: form.companyTagline,
     businessEmail: form.businessEmail,
     primaryPhone: form.primaryPhone,
     businessAddress: form.businessAddress,
+    founderName: form.founderName,
+    founderRole: form.founderRole,
   });
 
   if (!base.success) {
     for (const issue of base.error.issues) {
       const field = issue.path[0];
       if (field === "companyName" && !errors.companyName) errors.companyName = issue.message;
+      if (field === "companyTagline" && !errors.companyTagline) {
+        errors.companyTagline = issue.message;
+      }
       if (field === "businessEmail" && !errors.businessEmail) errors.businessEmail = issue.message;
       if (field === "primaryPhone" && !errors.primaryPhone) errors.primaryPhone = issue.message;
       if (field === "businessAddress" && !errors.businessAddress) {
         errors.businessAddress = issue.message;
       }
+      if (field === "founderName" && !errors.founderName) errors.founderName = issue.message;
+      if (field === "founderRole" && !errors.founderRole) errors.founderRole = issue.message;
     }
   }
 
-  const primaryDigits = form.primaryPhone.replace(/\D/g, "");
+  const primaryKey = normalizePhoneKey(form.primaryPhone);
   const additionalRowErrors: Record<number, string> = {};
-  const seenAdditionalDigits = new Set<string>();
+  const seenAdditionalKeys = new Set<string>();
 
   form.additionalPhones.forEach((raw, idx) => {
-    const trimmed = raw.trim();
+    const trimmed = raw.replace(/\s+/g, " ").trim();
     if (!trimmed) {
       additionalRowErrors[idx] = "Enter a phone number or remove this blank line.";
       return;
@@ -181,16 +217,16 @@ function validateCompanyForm(form: CompanyFormState): FieldErrors {
       additionalRowErrors[idx] = "Enter a valid phone number (7–15 digits).";
       return;
     }
-    const digits = trimmed.replace(/\D/g, "");
-    if (primaryDigits && digits === primaryDigits) {
+    const key = normalizePhoneKey(trimmed);
+    if (primaryKey && key === primaryKey) {
       additionalRowErrors[idx] = "Matches the primary phone number already listed above.";
       return;
     }
-    if (seenAdditionalDigits.has(digits)) {
+    if (seenAdditionalKeys.has(key)) {
       additionalRowErrors[idx] = "Duplicate additional phone number.";
       return;
     }
-    seenAdditionalDigits.add(digits);
+    seenAdditionalKeys.add(key);
   });
 
   if (Object.keys(additionalRowErrors).length > 0) {
@@ -199,7 +235,7 @@ function validateCompanyForm(form: CompanyFormState): FieldErrors {
   }
 
   const whatsappRowErrors: Record<number, string> = {};
-  const seenWhatsAppDigits = new Set<string>();
+  const seenWhatsAppKeys = new Set<string>();
   const nonEmptyWhatsApp = form.whatsappNumbers.filter((v) => v.trim().length > 0);
 
   if (form.whatsappNumbers.length === 0 || nonEmptyWhatsApp.length === 0) {
@@ -207,7 +243,7 @@ function validateCompanyForm(form: CompanyFormState): FieldErrors {
   }
 
   form.whatsappNumbers.forEach((raw, idx) => {
-    const trimmed = raw.trim();
+    const trimmed = raw.replace(/\s+/g, " ").trim();
     if (!trimmed) {
       whatsappRowErrors[idx] = "Enter a WhatsApp number or remove this blank line.";
       return;
@@ -216,12 +252,12 @@ function validateCompanyForm(form: CompanyFormState): FieldErrors {
       whatsappRowErrors[idx] = "Enter a valid WhatsApp number (7–15 digits).";
       return;
     }
-    const normalized = toWhatsAppDigits(trimmed);
-    if (seenWhatsAppDigits.has(normalized)) {
+    const key = normalizePhoneKey(trimmed);
+    if (seenWhatsAppKeys.has(key)) {
       whatsappRowErrors[idx] = "Duplicate WhatsApp number.";
       return;
     }
-    seenWhatsAppDigits.add(normalized);
+    seenWhatsAppKeys.add(key);
   });
 
   if (Object.keys(whatsappRowErrors).length > 0) {
@@ -237,11 +273,14 @@ function validateCompanyForm(form: CompanyFormState): FieldErrors {
 function hasValidationErrors(errors: FieldErrors): boolean {
   return Boolean(
     errors.companyName ||
+      errors.companyTagline ||
       errors.businessEmail ||
       errors.primaryPhone ||
       errors.additionalPhones ||
       errors.whatsappNumbers ||
-      errors.businessAddress,
+      errors.businessAddress ||
+      errors.founderName ||
+      errors.founderRole,
   );
 }
 
@@ -424,15 +463,23 @@ function SettingsAdmin() {
 
     const cleanedForm: CompanyFormState = {
       companyName: form.companyName.trim(),
+      companyTagline: form.companyTagline.trim(),
       businessEmail: form.businessEmail.trim(),
-      primaryPhone: form.primaryPhone.trim(),
-      additionalPhones: form.additionalPhones.map((v) => v.trim()).filter(Boolean),
-      whatsappNumbers: form.whatsappNumbers.map((v) => v.trim()).filter(Boolean),
+      primaryPhone: form.primaryPhone.replace(/\s+/g, " ").trim(),
+      additionalPhones: form.additionalPhones
+        .map((v) => v.replace(/\s+/g, " ").trim())
+        .filter(Boolean),
+      whatsappNumbers: form.whatsappNumbers
+        .map((v) => v.replace(/\s+/g, " ").trim())
+        .filter(Boolean),
       businessAddress: form.businessAddress.trim(),
+      founderName: form.founderName.trim(),
+      founderRole: form.founderRole.trim(),
     };
 
     const rowsToUpsert = [
       { key: "company_name", value: cleanedForm.companyName, is_public: true },
+      { key: "company_tagline", value: cleanedForm.companyTagline, is_public: true },
       { key: "business_email", value: cleanedForm.businessEmail, is_public: true },
       { key: "primary_phone", value: cleanedForm.primaryPhone, is_public: true },
       {
@@ -446,6 +493,8 @@ function SettingsAdmin() {
         is_public: true,
       },
       { key: "business_address", value: cleanedForm.businessAddress, is_public: true },
+      { key: "founder_name", value: cleanedForm.founderName, is_public: true },
+      { key: "founder_role", value: cleanedForm.founderRole, is_public: true },
     ];
 
     setSaving(true);
@@ -754,6 +803,30 @@ function SettingsAdmin() {
                   </div>
                 </div>
 
+                {/* Company Tagline */}
+                <div className="space-y-2">
+                  <Label htmlFor="company-tagline">
+                    Company tagline <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="company-tagline"
+                    value={form.companyTagline}
+                    onChange={(e) => updateField("companyTagline", e.target.value)}
+                    placeholder={siteConfig.tagline}
+                    aria-invalid={Boolean(fieldErrors.companyTagline)}
+                    disabled={saving}
+                  />
+                  {fieldErrors.companyTagline ? (
+                    <p className="text-xs font-medium text-destructive">
+                      {fieldErrors.companyTagline}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Short subtitle shown beneath the brand name across the website.
+                    </p>
+                  )}
+                </div>
+
                 {/* Primary Phone */}
                 <div className="space-y-2">
                   <Label htmlFor="primary-phone">
@@ -1029,11 +1102,47 @@ function SettingsAdmin() {
               </div>
 
               <div className="space-y-5 p-5 sm:p-6">
-                <div className="rounded-lg border border-border bg-surface-sunken/50 p-3.5">
-                  <p className="font-display text-sm font-bold text-primary">
-                    {siteConfig.founder.name}
+                <div className="space-y-3 rounded-lg border border-border bg-surface-sunken/50 p-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="founder-name">
+                      Founder name <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="founder-name"
+                      value={form.founderName}
+                      onChange={(e) => updateField("founderName", e.target.value)}
+                      placeholder={siteConfig.founder.name}
+                      aria-invalid={Boolean(fieldErrors.founderName)}
+                      disabled={saving}
+                    />
+                    {fieldErrors.founderName && (
+                      <p className="text-xs font-medium text-destructive">
+                        {fieldErrors.founderName}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="founder-role">
+                      Founder role / title <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="founder-role"
+                      value={form.founderRole}
+                      onChange={(e) => updateField("founderRole", e.target.value)}
+                      placeholder={siteConfig.founder.role}
+                      aria-invalid={Boolean(fieldErrors.founderRole)}
+                      disabled={saving}
+                    />
+                    {fieldErrors.founderRole && (
+                      <p className="text-xs font-medium text-destructive">
+                        {fieldErrors.founderRole}
+                      </p>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Click <span className="font-semibold text-foreground">Save changes</span> on the
+                    left to publish founder name and role updates.
                   </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{siteConfig.founder.role}</p>
                 </div>
 
                 {photoError && (
@@ -1050,7 +1159,7 @@ function SettingsAdmin() {
                   <div className="aspect-[4/5] w-40 shrink-0 overflow-hidden rounded-xl border border-border bg-secondary">
                     <img
                       src={ownerImageUrl || ownerFallback}
-                      alt={siteConfig.founder.name}
+                      alt={form.founderName || siteConfig.founder.name}
                       className="size-full object-cover object-top"
                     />
                   </div>
@@ -1110,7 +1219,7 @@ function SettingsAdmin() {
             <AlertDialogTitle>Restore default founder portrait?</AlertDialogTitle>
             <AlertDialogDescription>
               This removes the custom portrait setting and restores the built-in default photograph
-              for {siteConfig.founder.name}.
+              for {form.founderName || siteConfig.founder.name}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

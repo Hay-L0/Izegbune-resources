@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase/client";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettingsFromMatches, siteConfig } from "@/lib/site-config";
 import {
   friendlyAuthError,
   validateNewPassword,
@@ -15,12 +15,15 @@ import { PasswordStrength } from "@/components/site/PasswordStrength";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: `Set a new password | ${siteConfig.name}` },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ matches }) => {
+    const settings = getSiteSettingsFromMatches(matches);
+    return {
+      meta: [
+        { title: `Set a new password | ${settings.name}` },
+        { name: "robots", content: "noindex" },
+      ],
+    };
+  },
   component: ResetPasswordPage,
 });
 

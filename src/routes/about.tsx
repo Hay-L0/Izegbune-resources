@@ -8,16 +8,17 @@ import { AnimatedButton } from "@/components/ui/animated-button";
 import { LineHoverLink } from "@/components/ui/line-hover-link";
 import { claims, resolveClaim } from "@/lib/company-claims";
 import { homeProductCategories } from "@/lib/home-media";
-import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { getSiteSettingsFromMatches, whatsappLink } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { commitments, industries } from "@/lib/site-content";
 
 export const Route = createFileRoute("/about")({
-  head: () => {
-    const title = `About Us | ${siteConfig.name}`;
+  head: ({ matches }) => {
+    const settings = getSiteSettingsFromMatches(matches);
+    const title = `About Us | ${settings.name}`;
     const description =
       resolveClaim(claims.aboutExperience)?.text ||
-      `${siteConfig.name} — commercial steel stockists and industrial building material suppliers in Lagos, Nigeria.`;
+      `${settings.name} — commercial steel stockists and industrial building material suppliers in Lagos, Nigeria.`;
     return {
       meta: [
         { title },

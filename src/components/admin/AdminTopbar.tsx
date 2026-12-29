@@ -1,12 +1,14 @@
-import { useState } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
   CheckCheck,
   ChevronDown,
   ChevronRight,
   ExternalLink,
+  Lock,
   LogOut,
+  Search,
   ShieldCheck,
   UserCog,
 } from "lucide-react";
@@ -15,12 +17,22 @@ import { supabase } from "@/lib/supabase/client";
 import type { AdminOperator } from "@/lib/admin-access";
 import { formatDateTime } from "@/lib/admin-ui";
 import {
+  adminNavGroups,
   findActiveAdminNav,
   formatOperatorRole,
   getOperatorInitials,
 } from "@/components/admin/navigation";
 import { AdminMobileNavigation } from "@/components/admin/AdminMobileNavigation";
 import { Button } from "@/components/ui/button";
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "@/components/ui/command";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,11 +73,24 @@ export function AdminTopbar({
   onSignOut,
 }: AdminTopbarProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const { group, item } = findActiveAdminNav(pathname);
 
+  const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [markingRead, setMarkingRead] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const displayName = operator?.fullName || operator?.email || "Admin";
   const roleLabel = formatOperatorRole(operator);
@@ -136,8 +161,24 @@ export function AdminTopbar({
         </nav>
       </div>
 
-      {/* Notifications + Account menu */}
+      {/* Search, Notifications + Account menu */}
       <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setSearchOpen(true)}
+          aria-label="Quick jump search"
+          className="h-9 gap-2 border-border bg-surface px-2.5 text-muted-foreground hover:bg-secondary hover:text-foreground sm:w-52 sm:justify-between md:w-60"
+        >
+          <span className="flex items-center gap-2">
+            <Search className="size-4 shrink-0" aria-hidden />
+            <span className="hidden text-xs font-medium sm:inline">Quick jump…</span>
+          </span>
+          <kbd className="pointer-events-none hidden rounded border border-border bg-surface-sunken px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground sm:inline">
+            ⌘K
+          </kbd>
+        </Button>
+
         <Popover open={notifOpen} onOpenChange={setNotifOpen}>
           <PopoverTrigger asChild>
             <Button
@@ -281,6 +322,52 @@ export function AdminTopbar({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      <CommandDialog open={searchOpen} onOpenChange={setSearchOpen}>
+        <CommandInput placeholder="Jump to any admin section…" />
+        <CommandList>
+          <CommandEmpty>No matching section found.</CommandEmpty>
+          {adminNavGroups.map((navGroup) => (
+            <CommandGroup key={navGroup.heading} heading={navGroup.heading}>
+              {navGroup.items.map((navItem) => {
+                const locked = Boolean(navItem.ownerOnly && operator && !operator.isOwner);
+                return (
+                  <CommandItem
+                    key={navItem.to}
+                    value={`${navItem.label} ${navItem.description} ${navGroup.heading}`}
+                    onSelect={() => {
+                      setSearchOpen(false);
+                      navigate({ to: navItem.to });
+                    }}
+                  >
+                    <navItem.icon className="size-4 text-brand-steel" aria-hidden />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="font-medium text-foreground">{navItem.label}</span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {navItem.description}
+                      </span>
+                    </div>
+                    {locked && <Lock className="size-3.5 text-muted-foreground" aria-hidden />}
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          ))}
+          <CommandSeparator />
+          <CommandGroup heading="Site">
+            <CommandItem
+              value="View Public Website homepage"
+              onSelect={() => {
+                setSearchOpen(false);
+                navigate({ to: "/" });
+              }}
+            >
+              <ExternalLink className="size-4 text-brand-steel" aria-hidden />
+              <span>View Public Website</span>
+            </CommandItem>
+          </CommandGroup>
+        </CommandList>
+      </CommandDialog>
     </header>
   );
 }

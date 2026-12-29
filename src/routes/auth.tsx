@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettingsFromMatches, siteConfig } from "@/lib/site-config";
 import {
   normalizeEmail,
   friendlyAuthError,
@@ -17,12 +17,15 @@ import { PasswordStrength } from "@/components/site/PasswordStrength";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({
-    meta: [
-      { title: `Sign In | ${siteConfig.name}` },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ matches }) => {
+    const settings = getSiteSettingsFromMatches(matches);
+    return {
+      meta: [
+        { title: `Sign In | ${settings.name}` },
+        { name: "robots", content: "noindex" },
+      ],
+    };
+  },
   component: AuthPage,
 });
 

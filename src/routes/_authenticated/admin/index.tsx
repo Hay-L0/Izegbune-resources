@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import gsap from "gsap";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase/client";
 import { ADMIN_ACCESS_QUERY_KEY, fetchMyAdminAccess } from "@/lib/admin-access";
@@ -12,6 +13,7 @@ import {
   DashboardMetrics,
   type OverviewMetricsData,
 } from "@/components/admin/dashboard/DashboardMetrics";
+import { OperationalAttention } from "@/components/admin/dashboard/OperationalAttention";
 import { AnalyticsPanel } from "@/components/admin/dashboard/AnalyticsPanel";
 import {
   RecentActivity,
@@ -26,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 
 function Overview() {
   const qc = useQueryClient();
+  const rootRef = useRef<HTMLDivElement>(null);
   const [markingRead, setMarkingRead] = useState(false);
 
   const operatorQuery = useQuery({
@@ -214,6 +217,25 @@ function Overview() {
     qc.invalidateQueries({ queryKey: ["admin-notifications"] });
   }
 
+  useEffect(() => {
+    if (isLoading || !data || !rootRef.current) return;
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const ctx = gsap.context(() => {
+        gsap.from("[data-dashboard-reveal]", {
+          y: 16,
+          opacity: 0,
+          duration: 0.45,
+          stagger: 0.08,
+          ease: "power2.out",
+          clearProps: "transform,opacity",
+        });
+      }, rootRef);
+      return () => ctx.revert();
+    });
+    return () => mm.revert();
+  }, [isLoading, data]);
+
   if (isLoading) {
     return <DashboardSkeleton />;
   }
@@ -236,28 +258,46 @@ function Overview() {
   }
 
   return (
-    <div className="space-y-8">
-      <DashboardWelcome operator={operatorQuery.data} />
+    <div ref={rootRef} className="space-y-8">
+      <div data-dashboard-reveal>
+        <DashboardWelcome operator={operatorQuery.data} />
+      </div>
 
-      <DashboardMetrics data={data.metrics} />
+      <div data-dashboard-reveal>
+        <DashboardMetrics data={data.metrics} />
+      </div>
 
-      <AnalyticsPanel
-        categoryData={categoryData}
-        healthyStock={data.metrics.healthyStock}
-        lowStock={data.metrics.lowStock}
-        outOfStock={data.metrics.outOfStock}
-        inventoryTotal={data.metrics.inventoryItems}
-        quotesTotal={data.metrics.quotesTotal}
-        quoteTrend={quoteTrend}
-        orderStatusData={orderStatusData}
-      />
+      <div data-dashboard-reveal>
+        <OperationalAttention
+          pendingQuotes={data.metrics.pendingQuotes}
+          pendingOrders={data.metrics.pendingOrders}
+          newMessages={data.metrics.newMessages}
+          lowStock={data.metrics.lowStock}
+          outOfStock={data.metrics.outOfStock}
+        />
+      </div>
 
-      <RecentActivity
-        activity={activityQuery.data ?? []}
-        notifications={notificationsQuery.data ?? []}
-        markingRead={markingRead}
-        onMarkAllRead={markAllNotificationsRead}
-      />
+      <div data-dashboard-reveal>
+        <AnalyticsPanel
+          categoryData={categoryData}
+          healthyStock={data.metrics.healthyStock}
+          lowStock={data.metrics.lowStock}
+          outOfStock={data.metrics.outOfStock}
+          inventoryTotal={data.metrics.inventoryItems}
+          quotesTotal={data.metrics.quotesTotal}
+          quoteTrend={quoteTrend}
+          orderStatusData={orderStatusData}
+        />
+      </div>
+
+      <div data-dashboard-reveal>
+        <RecentActivity
+          activity={activityQuery.data ?? []}
+          notifications={notificationsQuery.data ?? []}
+          markingRead={markingRead}
+          onMarkAllRead={markAllNotificationsRead}
+        />
+      </div>
     </div>
   );
 }

@@ -72,47 +72,8 @@ export function AboutSection() {
       className="izems-public border-b border-border bg-surface py-16 sm:py-24 lg:py-28"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 2xl:max-w-[1520px] 2xl:px-12">
-        {/* Signature Section Introduction */}
-        <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
-          <motion.div
-            initial={{ y: 8 }}
-            whileInView={{ y: 0 }}
-            viewport={{ once: true, amount: 0.6 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="flex items-center gap-3.5"
-          >
-            <motion.span
-              aria-hidden="true"
-              initial={{ scaleX: 0 }}
-              whileInView={{ scaleX: 1 }}
-              viewport={{ once: true, amount: 0.6 }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="h-[2px] w-10 origin-left bg-brand-cta"
-            />
-            <div>
-              <p className="text-xs font-semibold tracking-[0.04em] text-brand sm:text-[13px]">
-                Company identity · {settings.name}
-              </p>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Steel stockists and commercial building material suppliers.
-              </p>
-            </div>
-          </motion.div>
-
-          <Link
-            to="/products"
-            className="group inline-flex items-center gap-1.5 self-start text-xs font-semibold text-brand transition-colors hover:text-brand-cta sm:self-auto sm:text-sm"
-          >
-            <span>Open full product catalogue</span>
-            <ArrowUpRight
-              className="size-4 transition-transform duration-[var(--duration-fast)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-              aria-hidden
-            />
-          </Link>
-        </div>
-
         {/* Upper Broadsheet Identity Statement */}
-        <div className="mt-10 grid grid-cols-1 gap-8 lg:mt-12 lg:grid-cols-12 lg:items-end lg:gap-12">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end lg:gap-12">
           <div className="lg:col-span-7">
             <h2
               id="about-heading"

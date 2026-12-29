@@ -1,25 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LegalLayout, LegalSection } from "@/components/site/LegalLayout";
-import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { getSiteSettingsFromMatches, whatsappLink } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 
 export const Route = createFileRoute("/terms")({
-  head: () => ({
-    meta: [
-      { title: `Terms & Conditions | ${siteConfig.name}` },
-      {
-        name: "description",
-        content: `Terms & Conditions governing access to the ${siteConfig.name} website, product catalogue listings, and quotation enquiries.`,
-      },
-      { property: "og:title", content: `Terms & Conditions | ${siteConfig.name}` },
-      {
-        property: "og:description",
-        content: `Terms governing website use, product information, and quotation enquiries for ${siteConfig.name}.`,
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ matches }) => {
+    const settings = getSiteSettingsFromMatches(matches);
+    return {
+      meta: [
+        { title: `Terms & Conditions | ${settings.name}` },
+        {
+          name: "description",
+          content: `Terms & Conditions governing access to the ${settings.name} website, product catalogue listings, and quotation enquiries.`,
+        },
+        { property: "og:title", content: `Terms & Conditions | ${settings.name}` },
+        {
+          property: "og:description",
+          content: `Terms governing website use, product information, and quotation enquiries for ${settings.name}.`,
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
   component: TermsPage,
 });
 

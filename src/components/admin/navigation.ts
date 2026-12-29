@@ -128,7 +128,7 @@ export const adminNavGroups: AdminNavGroup[] = [
       {
         to: "/admin/settings",
         label: "Settings",
-        description: "Manage company contact info and founder portrait",
+        description: "Manage company details, contact info, and founder profile",
         icon: Settings,
       },
     ],

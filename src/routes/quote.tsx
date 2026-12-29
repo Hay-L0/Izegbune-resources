@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { getQuoteFormToken, submitQuote } from "@/lib/quotes.functions";
-import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { getSiteSettingsFromMatches, whatsappLink } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { cn } from "@/lib/utils";
 
@@ -83,10 +83,11 @@ export const Route = createFileRoute("/quote")({
     const { getCatalog } = await import("@/lib/catalog.functions");
     return getCatalog();
   },
-  head: () => {
-    const title = `Request a Quote | ${siteConfig.name}`;
+  head: ({ matches }) => {
+    const settings = getSiteSettingsFromMatches(matches);
+    const title = `Request a Quote | ${settings.name}`;
     const description =
-      "Submit structured steel and building material quotation requests to IZEMS Global Resources Ltd with sizes, quantities, delivery location and urgency.";
+      `Submit structured steel and building material quotation requests to ${settings.name} with sizes, quantities, delivery location and urgency.`;
     return {
       meta: [
         { title },

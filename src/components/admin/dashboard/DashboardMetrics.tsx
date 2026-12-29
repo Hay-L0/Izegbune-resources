@@ -42,6 +42,7 @@ export function DashboardMetrics({ data }: { data: OverviewMetricsData }) {
   return (
     <section aria-labelledby="section-business-metrics" className="space-y-4">
       <DashboardSectionHeader
+        index="01"
         title="Dashboard Overview"
         description="Live counts across your products, stock, quotes, orders, and customers."
       />

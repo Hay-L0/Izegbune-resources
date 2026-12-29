@@ -1,25 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LegalLayout, LegalSection } from "@/components/site/LegalLayout";
-import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { getSiteSettingsFromMatches, whatsappLink } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 
 export const Route = createFileRoute("/cookies")({
-  head: () => ({
-    meta: [
-      { title: `Cookie Policy | ${siteConfig.name}` },
-      {
-        name: "description",
-        content: `Cookie Policy explaining the essential browser cookies and local storage technologies used on the ${siteConfig.name} website.`,
-      },
-      { property: "og:title", content: `Cookie Policy | ${siteConfig.name}` },
-      {
-        property: "og:description",
-        content: `Information about essential browser storage and cookies used on the ${siteConfig.name} website.`,
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ matches }) => {
+    const settings = getSiteSettingsFromMatches(matches);
+    return {
+      meta: [
+        { title: `Cookie Policy | ${settings.name}` },
+        {
+          name: "description",
+          content: `Cookie Policy explaining the essential browser cookies and local storage technologies used on the ${settings.name} website.`,
+        },
+        { property: "og:title", content: `Cookie Policy | ${settings.name}` },
+        {
+          property: "og:description",
+          content: `Information about essential browser storage and cookies used on the ${settings.name} website.`,
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
   component: CookiePolicyPage,
 });
 

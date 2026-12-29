@@ -17,13 +17,14 @@ import { AnimatedButton } from "@/components/ui/animated-button";
 import { LineHoverLink } from "@/components/ui/line-hover-link";
 import { claims, resolveClaim } from "@/lib/company-claims";
 import { industryVisuals } from "@/lib/home-media";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettingsFromMatches } from "@/lib/site-config";
 import { industries } from "@/lib/site-content";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/services")({
-  head: () => {
-    const title = `Services | ${siteConfig.name}`;
+  head: ({ matches }) => {
+    const settings = getSiteSettingsFromMatches(matches);
+    const title = `Services | ${settings.name}`;
     const description =
       "Specification review, material sourcing, commercial quotations and project delivery support for steel and industrial building materials.";
     return {

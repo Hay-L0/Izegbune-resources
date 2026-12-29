@@ -87,11 +87,14 @@ export function whatsappLink(
 export const PUBLIC_SITE_SETTING_KEYS = [
   "owner_image_url",
   "company_name",
+  "company_tagline",
   "business_email",
   "primary_phone",
   "additional_phones",
   "whatsapp_numbers",
   "business_address",
+  "founder_name",
+  "founder_role",
 ] as const;
 
 export type PublicSiteSettingKey = (typeof PUBLIC_SITE_SETTING_KEYS)[number];
@@ -128,6 +131,14 @@ export type ResolvedSiteConfig = {
   ownerImageUrl: string | null;
 };
 
+/** Canonical digit key so `0803 318 5040` and `+234 803 318 5040` compare as identical. */
+export function normalizePhoneKey(raw: string): string {
+  const digits = raw.trim().replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("0") && digits.length === 11) return `234${digits.slice(1)}`;
+  return digits;
+}
+
 /** Normalize a phone string into a `tel:` URI (defaults local 11-digit NG numbers to +234). */
 export function toTelHref(raw: string): string {
   const trimmed = raw.trim();
@@ -141,40 +152,46 @@ export function toTelHref(raw: string): string {
 
 /** Normalize a WhatsApp phone string into wa.me international digits (defaults 11-digit NG 0xxx to 234xxx). */
 export function toWhatsAppDigits(raw: string): string {
-  const digits = raw.trim().replace(/\D/g, "");
-  if (!digits) return siteConfig.whatsappNumber;
-  if (digits.startsWith("0") && digits.length === 11) return `234${digits.slice(1)}`;
-  return digits;
+  const key = normalizePhoneKey(raw);
+  return key || siteConfig.whatsappNumber;
 }
 
-/** Parse either a JSON string array or newline/comma-separated list of phone numbers. */
+/**
+ * Parse either a JSON string array or newline/comma/semicolon-separated list of phone numbers.
+ * Rejects malformed non-phone entries and deduplicates by canonical digit key.
+ */
 export function parsePhoneList(raw: string | null | undefined): string[] {
   if (!raw || !raw.trim()) return [];
   const trimmed = raw.trim();
+  let candidates: string[] = [];
+
   if (trimmed.startsWith("[")) {
     try {
       const parsed = JSON.parse(trimmed);
       if (Array.isArray(parsed)) {
-        return Array.from(
-          new Set(
-            parsed
-              .map((item) => (typeof item === "string" ? item.trim() : ""))
-              .filter(Boolean),
-          ),
-        );
+        candidates = parsed.map((item) => (typeof item === "string" ? item : ""));
       }
     } catch {
-      /* fall back to delimiter split */
+      candidates = trimmed.split(/[\n,;]+/);
     }
+  } else {
+    candidates = trimmed.split(/[\n,;]+/);
   }
-  return Array.from(
-    new Set(
-      trimmed
-        .split(/[\n,;]+/)
-        .map((s) => s.trim())
-        .filter(Boolean),
-    ),
-  );
+
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of candidates) {
+    const cleaned = item.replace(/\s+/g, " ").trim();
+    if (!cleaned) continue;
+    const digitCount = cleaned.replace(/\D/g, "").length;
+    if (digitCount < 7 || digitCount > 15) continue;
+    if (!/^[0-9+\s()-]+$/.test(cleaned)) continue;
+    const key = normalizePhoneKey(cleaned);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push(cleaned);
+  }
+  return result;
 }
 
 /** Derive a short uppercase wordmark if the company name changed, keeping IZEMS as fallback. */
@@ -195,14 +212,19 @@ export function resolvePublicSiteConfig(
   const asText = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
   const name = asText(map.company_name) || siteConfig.name;
+  const tagline = asText(map.company_tagline) || siteConfig.tagline;
   const email = asText(map.business_email) || siteConfig.email;
   const address = asText(map.business_address) || siteConfig.address;
   const primaryPhoneDisplay = asText(map.primary_phone) || siteConfig.phone;
+  const primaryPhoneKey = normalizePhoneKey(primaryPhoneDisplay);
+  const founderName = asText(map.founder_name) || siteConfig.founder.name;
+  const founderRole = asText(map.founder_role) || siteConfig.founder.role;
 
   const hasAdditionalKey = Object.prototype.hasOwnProperty.call(map, "additional_phones");
-  const additionalPhones = hasAdditionalKey
-    ? parsePhoneList(asText(map.additional_phones)).filter((n) => n !== primaryPhoneDisplay)
+  const rawAdditional = hasAdditionalKey
+    ? parsePhoneList(asText(map.additional_phones))
     : siteConfig.phones.slice(1).map((p) => p.display);
+  const additionalPhones = rawAdditional.filter((n) => normalizePhoneKey(n) !== primaryPhoneKey);
 
   const phones: ResolvedPhoneEntry[] = [
     {
@@ -235,7 +257,7 @@ export function resolvePublicSiteConfig(
   return {
     name,
     shortName: deriveShortName(name),
-    tagline: siteConfig.tagline,
+    tagline,
     description: siteConfig.description,
     email,
     phone: primaryPhoneDisplay,
@@ -245,7 +267,21 @@ export function resolvePublicSiteConfig(
     whatsappNumber: whatsappNumbers[0]?.number ?? siteConfig.whatsappNumber,
     whatsappNumbers,
     address,
-    founder: siteConfig.founder,
+    founder: {
+      name: founderName,
+      role: founderRole,
+    },
     ownerImageUrl,
   };
+}
+
+/** Resolve live site settings from TanStack Router `matches` inside any route's `head()`. */
+export function getSiteSettingsFromMatches(
+  matches?: ReadonlyArray<{ routeId?: string; loaderData?: unknown }>,
+): ResolvedSiteConfig {
+  const rootMatch = matches?.find((m) => m.routeId === "__root__");
+  const data = rootMatch?.loaderData as
+    | { siteSettings?: Record<string, string | null | undefined> }
+    | undefined;
+  return resolvePublicSiteConfig(data?.siteSettings);
 }

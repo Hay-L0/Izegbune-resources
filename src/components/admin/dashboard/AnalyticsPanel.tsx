@@ -58,6 +58,7 @@ export function AnalyticsPanel({
   return (
     <section aria-labelledby="section-analytics" className="space-y-4">
       <DashboardSectionHeader
+        index="03"
         title="Charts & Breakdown"
         description="Products by category, stock health, recent quotes, and order status."
       />

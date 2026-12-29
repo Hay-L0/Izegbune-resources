@@ -38,6 +38,7 @@ export function RecentActivity({
   return (
     <section aria-labelledby="section-activity-stream" className="space-y-4">
       <DashboardSectionHeader
+        index="04"
         title="Recent Activity & Notifications"
         description="Latest admin updates and system alerts."
       />

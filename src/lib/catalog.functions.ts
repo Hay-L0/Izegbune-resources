@@ -69,11 +69,14 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async () => 
 const PUBLIC_SETTINGS_ALLOWLIST = [
   "owner_image_url",
   "company_name",
+  "company_tagline",
   "business_email",
   "primary_phone",
   "additional_phones",
   "whatsapp_numbers",
   "business_address",
+  "founder_name",
+  "founder_role",
 ] as const;
 
 const SETTINGS_FETCH_TIMEOUT_MS = 2500;

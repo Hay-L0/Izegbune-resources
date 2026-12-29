@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, Check, FileSpreadsheet, MessageCircle, MessageSquareText } from "lucide-react";
 import type { ProductCardData } from "@/lib/catalog.functions";
-import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { getSiteSettingsFromMatches, whatsappLink } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import {
   CatalogLoading,
@@ -43,16 +43,17 @@ export const Route = createFileRoute("/products/$slug")({
     if (!result) throw notFound();
     return result;
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, matches }) => {
+    const settings = getSiteSettingsFromMatches(matches);
     const product = loaderData?.product;
-    if (!product) return { meta: [{ title: `Product not found | ${siteConfig.name}` }] };
+    if (!product) return { meta: [{ title: `Product not found | ${settings.name}` }] };
 
-    const title = product.seo_title || `${product.name} | ${siteConfig.name}`;
+    const title = product.seo_title || `${product.name} | ${settings.name}`;
     const description =
       plainText(product.meta_description, 160) ??
       plainText(product.short_description, 160) ??
       plainText(product.description, 160) ??
-      `${product.name} from ${siteConfig.name}. Request a quote for steel and building materials.`;
+      `${product.name} from ${settings.name}. Request a quote for steel and building materials.`;
     const image = isAbsolute(product.og_image_url)
       ? product.og_image_url
       : isAbsolute(product.image_url)

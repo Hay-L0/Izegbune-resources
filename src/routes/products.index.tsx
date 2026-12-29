@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/re
 import { ChevronLeft, ChevronRight, Loader2, MessageCircle, Search, X } from "lucide-react";
 import type { ProductCardData } from "@/lib/catalog.functions";
 import { productsSearchSchema, SORT_OPTIONS, type CatalogSort } from "@/lib/catalog-search";
-import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { getSiteSettingsFromMatches, whatsappLink } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { CatalogLoading, CatalogRouteError } from "@/components/catalog/CatalogStates";
 import {
@@ -49,12 +49,13 @@ export const Route = createFileRoute("/products/")({
       },
     });
   },
-  head: ({ match }) => {
+  head: ({ match, matches }) => {
     // Computed here (not at module level) so the route module never reads imported
     // values while the bundle is still initialising. See HARDENING_REPORT.md.
-    const title = `Products | ${siteConfig.name}`;
+    const settings = getSiteSettingsFromMatches(matches);
+    const title = `Products | ${settings.name}`;
     const description =
-      "Explore IZEMS steel products and building materials: pipes, beams, sheets, rods and more for construction, fabrication and industrial projects in Nigeria.";
+      `Explore ${settings.shortName} steel products and building materials: pipes, beams, sheets, rods and more for construction, fabrication and industrial projects in Nigeria.`;
     const filtered = !!(match.search.q || match.search.category || match.search.page);
     return {
       meta: [

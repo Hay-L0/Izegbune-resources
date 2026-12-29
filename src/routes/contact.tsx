@@ -22,16 +22,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { claims, resolveClaim } from "@/lib/company-claims";
 import { submitContact } from "@/lib/contact.functions";
-import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { getSiteSettingsFromMatches, whatsappLink } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const initialForm = { name: "", email: "", phone: "", message: "" };
 
 export const Route = createFileRoute("/contact")({
-  head: () => {
-    const title = `Contact Us | ${siteConfig.name}`;
-    const description = `Contact ${siteConfig.name} at ${siteConfig.address} by phone, email, WhatsApp or direct enquiry form.`;
+  head: ({ matches }) => {
+    const settings = getSiteSettingsFromMatches(matches);
+    const title = `Contact Us | ${settings.name}`;
+    const description = `Contact ${settings.name} at ${settings.address} by phone, email, WhatsApp or direct enquiry form.`;
     return {
       meta: [
         { title },
@@ -137,7 +138,7 @@ function ContactPage() {
                 Direct contact channels
               </h2>
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-                Every enquiry goes directly to {settings.founder.name} and the IZEMS sales team.
+                Every enquiry goes directly to {settings.founder.name} and the {settings.shortName} sales team.
               </p>
 
               <ul className="mt-8 divide-y divide-border border-y border-border">

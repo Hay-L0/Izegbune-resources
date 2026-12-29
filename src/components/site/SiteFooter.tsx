@@ -113,6 +113,11 @@ export function SiteFooter() {
                 <span className="block text-xs font-medium text-brand-sky">
                   {settings.name}
                 </span>
+                {settings.tagline && (
+                  <span className="block text-[11px] font-normal text-white/65">
+                    {settings.tagline}
+                  </span>
+                )}
               </span>
             </Link>
 

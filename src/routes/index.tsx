@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettingsFromMatches } from "@/lib/site-config";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { WhatsAppButton } from "@/components/site/WhatsAppButton";
@@ -16,17 +16,19 @@ import { ContactSection } from "@/components/home/ContactSection";
 import { showTestimonials } from "@/lib/company-claims";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      {
-        title: `${siteConfig.name} | ${siteConfig.tagline}`,
-      },
-      { name: "description", content: siteConfig.description },
-      { property: "og:title", content: `${siteConfig.name} | ${siteConfig.tagline}` },
-      { property: "og:description", content: siteConfig.description },
-      { property: "og:type", content: "website" },
-    ],
-  }),
+  head: ({ matches }) => {
+    const settings = getSiteSettingsFromMatches(matches);
+    const title = `${settings.name} | ${settings.tagline}`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: settings.description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: settings.description },
+        { property: "og:type", content: "website" },
+      ],
+    };
+  },
   component: Index,
 });
 

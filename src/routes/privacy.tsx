@@ -1,25 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LegalLayout, LegalSection } from "@/components/site/LegalLayout";
-import { siteConfig, whatsappLink } from "@/lib/site-config";
+import { getSiteSettingsFromMatches, whatsappLink } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [
-      { title: `Privacy Policy | ${siteConfig.name}` },
-      {
-        name: "description",
-        content: `Privacy Policy explaining how ${siteConfig.name} collects, uses, stores, and protects personal information submitted through this website.`,
-      },
-      { property: "og:title", content: `Privacy Policy | ${siteConfig.name}` },
-      {
-        property: "og:description",
-        content: `How ${siteConfig.name} handles enquiries, quotation requests, and newsletter subscriptions.`,
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ matches }) => {
+    const settings = getSiteSettingsFromMatches(matches);
+    return {
+      meta: [
+        { title: `Privacy Policy | ${settings.name}` },
+        {
+          name: "description",
+          content: `Privacy Policy explaining how ${settings.name} collects, uses, stores, and protects personal information submitted through this website.`,
+        },
+        { property: "og:title", content: `Privacy Policy | ${settings.name}` },
+        {
+          property: "og:description",
+          content: `How ${settings.name} handles enquiries, quotation requests, and newsletter subscriptions.`,
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
   component: PrivacyPage,
 });
 

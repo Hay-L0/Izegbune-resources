@@ -87,8 +87,8 @@ const testimonials: Testimonial[] = [
 
 const COUNT = testimonials.length;
 const STEP_RAD = (Math.PI * 2) / COUNT;
-/** Exact 15-second dwell per testimonial before smoothly advancing clockwise. */
-const HOLD_MS = 15000;
+/** Exact 25-second dwell per testimonial before smoothly advancing clockwise. */
+const HOLD_MS = 25000;
 const TRANSITION_MS = 1100;
 const MOBILE_ROTATE_MS = HOLD_MS;
 const RESUME_DELAY_MS = 600;

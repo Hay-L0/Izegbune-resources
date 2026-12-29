@@ -119,16 +119,26 @@ async function fetchPublicSiteSettings(): Promise<Record<string, string>> {
   }
 
   inFlightSettings = (async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const supabase = createSettingsClient();
       if (!supabase) {
         return cachedSettings?.data ?? ({} as Record<string, string>);
       }
-      const { data, error } = await supabase
+      const queryPromise = supabase
         .from("site_settings")
         .select("key,value")
         .eq("is_public", true)
         .in("key", [...PUBLIC_SETTINGS_ALLOWLIST]);
+      const guardedQuery = Promise.resolve(queryPromise);
+      guardedQuery.catch(() => {});
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`site_settings fetch timed out after ${SETTINGS_FETCH_TIMEOUT_MS}ms`)),
+          SETTINGS_FETCH_TIMEOUT_MS,
+        );
+      });
+      const { data, error } = await Promise.race([guardedQuery, timeoutPromise]);
       if (error) {
         console.error("[getSiteSettings]", error);
         return cachedSettings?.data ?? ({} as Record<string, string>);
@@ -143,6 +153,7 @@ async function fetchPublicSiteSettings(): Promise<Record<string, string>> {
       console.error("[getSiteSettings] unexpected error", err);
       return cachedSettings?.data ?? ({} as Record<string, string>);
     } finally {
+      if (timer) clearTimeout(timer);
       inFlightSettings = null;
     }
   })();

@@ -47,7 +47,7 @@ export default defineConfig({
     tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tailwindcss(),
     tanstackStart({ server: { entry: "server" } }),
-    nitro({ preset }),
+    nitro({ preset, noExternals: ["tslib"] }),
     viteReact(),
   ],
 });

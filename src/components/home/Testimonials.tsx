@@ -554,7 +554,7 @@ export function Testimonials() {
                   zIndex: initial.zIndex,
                 }}
                 className={cn(
-                  "izems-orbit-card pointer-events-none absolute left-1/2 top-1/2 w-[350px] rounded-2xl border bg-surface p-7 sm:w-[400px] lg:w-[480px] lg:p-9",
+                  "izems-orbit-card pointer-events-none absolute left-1/2 top-1/2 w-[350px] rounded-2xl border bg-surface p-7 sm:w-[400px] lg:w-[540px] xl:w-[560px] lg:p-9",
                   isSpotlight
                     ? "border-brand-navy/12 shadow-[0_22px_50px_-14px_rgba(11,61,145,0.2)]"
                     : "border-border/80 shadow-md",

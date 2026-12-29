@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { createScope, createTimeline, svg } from "animejs";
 import ownerFallback from "@/assets/owner.jpg";
 import { claims, resolveClaim } from "@/lib/company-claims";
+import { formatShortLocation } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { cn } from "@/lib/utils";
 
@@ -116,7 +117,7 @@ export function FounderSection({ ownerImage }: { ownerImage?: string }) {
             </div>
 
             <p className="font-mono text-xs tabular-nums text-muted-foreground">
-              {settings.founder.name} · Ikotun, Lagos
+              {settings.founder.name} · {formatShortLocation(settings.address)}
             </p>
           </div>
           <span
@@ -271,7 +272,7 @@ export function FounderSection({ ownerImage }: { ownerImage?: string }) {
                       transition={{ duration: 0.2 }}
                     >
                       <p className="font-display text-base font-bold text-ink">
-                        Based in Ikotun, Lagos for commercial and trade buyers
+                        Based in {formatShortLocation(settings.address)} for commercial and trade buyers
                       </p>
                       <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
                         <MapPin className="size-4 shrink-0 text-brand-steel" aria-hidden />

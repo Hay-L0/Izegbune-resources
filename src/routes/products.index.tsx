@@ -500,7 +500,7 @@ function EmptyCatalogue() {
         <Button asChild variant="outline" size="lg" className="h-11 px-7">
           <a
             href={whatsappLink(
-              "Hello IZEMS, I'd like to enquire about your products.",
+              `Hello ${settings.shortName}, I'd like to enquire about your products.`,
               settings.whatsappNumber,
             )}
             target="_blank"
@@ -555,7 +555,7 @@ function NoResults({
         <Button asChild variant="outline" size="lg" className="h-11 px-6">
           <a
             href={whatsappLink(
-              `Hello IZEMS, I'm looking for ${query || "a product"} but couldn't find it on your site.`,
+              `Hello ${settings.shortName}, I'm looking for ${query || "a product"} but couldn't find it on your site.`,
               settings.whatsappNumber,
             )}
             target="_blank"

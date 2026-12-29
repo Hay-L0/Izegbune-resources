@@ -132,7 +132,7 @@ export function ProductsSection({ categories, products }: Props) {
                       >
                         <a
                           href={whatsappLink(
-                            `Hello, I'd like a quote for ${product.name}.`,
+                            `Hello ${settings.shortName}, I'd like a quote for ${product.name}.`,
                             settings.whatsappNumber,
                           )}
                           target="_blank"

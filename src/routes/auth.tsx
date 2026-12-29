@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
-import { getSiteSettingsFromMatches, siteConfig } from "@/lib/site-config";
+import { getSiteSettingsFromMatches } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import {
   normalizeEmail,
   friendlyAuthError,
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
+  const settings = useSiteSettings();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
@@ -157,10 +159,10 @@ function AuthPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-secondary px-4 py-12">
       <Link to="/" className="mb-6 flex items-center gap-3">
-        <img src={logo} alt={siteConfig.name} className="size-12 rounded-md bg-white p-1" />
+        <img src={logo} alt={settings.name} className="size-12 rounded-md bg-white p-1" />
         <div className="text-left">
-          <p className="font-display font-extrabold leading-tight text-primary">IZEMS</p>
-          <p className="text-xs text-muted-foreground">Global Resources Ltd</p>
+          <p className="font-display font-extrabold leading-tight text-primary">{settings.shortName}</p>
+          <p className="text-xs text-muted-foreground">{settings.tagline}</p>
         </div>
       </Link>
 
@@ -209,7 +211,7 @@ function AuthPage() {
           <>
             <h1 className="text-center font-display text-xl font-bold text-primary">Account Access</h1>
             <p className="mt-1 text-center text-sm text-muted-foreground">
-              Sign in with your IZEMS staff or administrator email.
+              Sign in with your {settings.shortName} staff or administrator email.
             </p>
 
             <Tabs defaultValue="signin" className="mt-6">

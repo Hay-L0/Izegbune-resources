@@ -8,7 +8,7 @@ import { AnimatedButton } from "@/components/ui/animated-button";
 import { LineHoverLink } from "@/components/ui/line-hover-link";
 import { claims, resolveClaim } from "@/lib/company-claims";
 import { homeProductCategories } from "@/lib/home-media";
-import { getSiteSettingsFromMatches, whatsappLink } from "@/lib/site-config";
+import { formatShortLocation, getSiteSettingsFromMatches, whatsappLink } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { commitments, industries } from "@/lib/site-content";
 
@@ -95,7 +95,9 @@ function AboutPage() {
                     </p>
                     <p className="text-sm font-medium text-brand-steel">{settings.founder.role}</p>
                   </div>
-                  <span className="font-mono text-xs text-muted-foreground">Ikotun · Lagos</span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {formatShortLocation(settings.address).replace(", ", " · ")}
+                  </span>
                 </figcaption>
               </figure>
             </div>
@@ -358,7 +360,7 @@ function ButtonWhatsapp() {
         <a
           key={`${w.label}-${w.number}`}
           href={whatsappLink(
-            "Hello IZEMS, I'd like to discuss steel supply for an upcoming project.",
+            `Hello ${settings.shortName}, I'd like to discuss steel supply for an upcoming project.`,
             w.number,
           )}
           target="_blank"

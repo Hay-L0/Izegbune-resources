@@ -75,12 +75,13 @@ export const footerProductLinks = [
 export function whatsappLink(
   message?: string,
   number: string = siteConfig.whatsappNumber,
+  brandName: string = siteConfig.shortName,
 ) {
   const digits = toWhatsAppDigits(number) || siteConfig.whatsappNumber;
   const base = `https://wa.me/${digits}`;
   const text =
     message ??
-    "Hello IZEMS Global Resources, I would like to make an enquiry.";
+    `Hello ${brandName}, I would like to make an enquiry.`;
   return `${base}?text=${encodeURIComponent(text)}`;
 }
 
@@ -199,6 +200,26 @@ function deriveShortName(companyName: string): string {
   if (companyName.trim().toLowerCase().startsWith("izems")) return siteConfig.shortName;
   const firstWord = companyName.trim().split(/\s+/)[0];
   return firstWord || siteConfig.shortName;
+}
+
+/**
+ * Derive a compact display location (e.g. "Ikotun, Lagos") from a full street address.
+ * Drops a trailing country name when more specific city/area parts exist.
+ */
+export function formatShortLocation(address: string): string {
+  const parts = address
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return "";
+  const withoutCountry =
+    parts.length > 1 && /^nigeria$/i.test(parts[parts.length - 1])
+      ? parts.slice(0, -1)
+      : parts;
+  if (withoutCountry.length >= 2) {
+    return withoutCountry.slice(-2).join(", ");
+  }
+  return withoutCountry[0] ?? parts[0];
 }
 
 /**

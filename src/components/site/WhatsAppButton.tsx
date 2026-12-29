@@ -44,7 +44,7 @@ export function WhatsAppButton() {
               <a
                 key={`${w.label}-${w.number}`}
                 role="menuitem"
-                href={whatsappLink(undefined, w.number)}
+                href={whatsappLink(undefined, w.number, settings.shortName)}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setOpen(false)}

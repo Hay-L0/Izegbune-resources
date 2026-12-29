@@ -100,12 +100,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       return { siteSettings: {} as Record<string, string> };
     }
   },
-  staleTime: 5 * 60_000,
+  staleTime: 15_000,
   head: ({ loaderData }) => {
     const resolved = resolvePublicSiteConfig(loaderData?.siteSettings);
     const jsonLdTelephones = resolved.phones.map((p) =>
       toTelHref(p.display).replace(/^tel:/, ""),
     );
+    const localityParts = resolved.address
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part && !/^nigeria$/i.test(part));
+    const addressLocality = localityParts.at(-1) || "Lagos";
 
     return {
       meta: [
@@ -160,7 +165,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             address: {
               "@type": "PostalAddress",
               streetAddress: resolved.address,
-              addressLocality: "Lagos",
+              addressLocality,
               addressCountry: "NG",
             },
             // Only published once delivery coverage is confirmed (company-claims.ts).

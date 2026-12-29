@@ -188,7 +188,7 @@ function CookiePolicyPage() {
             <li key={`${w.label}-${w.number}`}>
               <strong className="text-ink">{w.label}:</strong>{" "}
               <a
-                href={whatsappLink(undefined, w.number)}
+                href={whatsappLink(undefined, w.number, settings.shortName)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium tabular-nums text-brand-steel underline hover:text-brand"

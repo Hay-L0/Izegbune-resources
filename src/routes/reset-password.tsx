@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase/client";
-import { getSiteSettingsFromMatches, siteConfig } from "@/lib/site-config";
+import { getSiteSettingsFromMatches } from "@/lib/site-config";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import {
   friendlyAuthError,
   validateNewPassword,
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/reset-password")({
 });
 
 function ResetPasswordPage() {
+  const settings = useSiteSettings();
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
   const [validLink, setValidLink] = useState(false);
@@ -69,10 +71,10 @@ function ResetPasswordPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-secondary px-4 py-12">
       <Link to="/" className="mb-6 flex items-center gap-3">
-        <img src={logo} alt={siteConfig.name} className="size-12 rounded-md bg-white p-1" />
+        <img src={logo} alt={settings.name} className="size-12 rounded-md bg-white p-1" />
         <div className="text-left">
-          <p className="font-bold leading-tight text-primary">IZEMS</p>
-          <p className="text-xs text-muted-foreground">Global Resources Ltd</p>
+          <p className="font-bold leading-tight text-primary">{settings.shortName}</p>
+          <p className="text-xs text-muted-foreground">{settings.tagline}</p>
         </div>
       </Link>
 

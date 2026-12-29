@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
@@ -66,6 +66,7 @@ type CategorySort = "order" | "name" | "products";
 
 function CategoriesAdmin() {
   const qc = useQueryClient();
+  const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
 
   const [search, setSearch] = useState("");
@@ -229,6 +230,7 @@ function CategoriesAdmin() {
     toast.success("Display order updated");
     qc.invalidateQueries({ queryKey: ["admin-categories-full"] });
     qc.invalidateQueries({ queryKey: ["admin-categories"] });
+    await router.invalidate();
   }
 
   async function removeCategory(cat: CategoryRecord) {
@@ -256,6 +258,7 @@ function CategoriesAdmin() {
     qc.invalidateQueries({ queryKey: ["admin-categories"] });
     qc.invalidateQueries({ queryKey: ["admin-category-product-links"] });
     qc.invalidateQueries({ queryKey: ["admin-products"] });
+    await router.invalidate();
     setDeleting(null);
   }
 
@@ -661,6 +664,7 @@ function CategoriesAdmin() {
           onSaved={() => {
             qc.invalidateQueries({ queryKey: ["admin-categories-full"] });
             qc.invalidateQueries({ queryKey: ["admin-categories"] });
+            void router.invalidate();
             setEditing(null);
           }}
         />

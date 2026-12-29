@@ -368,7 +368,7 @@ function QuotePage() {
                     <a
                       key={`${w.label}-${w.number}`}
                       href={whatsappLink(
-                        "Hello IZEMS, I'd like to request a commercial quotation.",
+                        `Hello ${settings.shortName}, I'd like to request a commercial quotation.`,
                         w.number,
                       )}
                       target="_blank"
@@ -453,7 +453,7 @@ function QuotePage() {
                     </AnimatedButton>
                     <a
                       href={whatsappLink(
-                        `Hello IZEMS, I just submitted quote request${
+                        `Hello ${settings.shortName}, I just submitted quote request${
                           reference ? ` ${reference}` : ""
                         } for ${values.product_name}.`,
                         settings.whatsappNumber,

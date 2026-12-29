@@ -3,7 +3,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, MessageCircle, Phone } from "
 import { motion } from "motion/react";
 import heroDetailSquare from "@/assets/images/hero_steel_detail_square_1798203667054.jpg";
 import { homeProductCategories } from "@/lib/home-media";
-import { whatsappLink } from "@/lib/site-config";
+import { formatShortLocation, whatsappLink } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { ChromaticBeamEmblem } from "@/components/home/IndustrialGeometry";
 import { Button } from "@/components/ui/button";
@@ -93,7 +93,7 @@ export function QuoteCta() {
             </h2>
             <p className="mt-4 max-w-[52ch] text-base leading-relaxed text-white/82 sm:text-lg">
               Move directly from reviewing our product lines to requesting line-item pricing,
-              speaking with our office in Ikotun, or messaging us on WhatsApp.
+              speaking with our office in {formatShortLocation(settings.address)}, or messaging us on WhatsApp.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -137,7 +137,7 @@ export function QuoteCta() {
                 className="whitespace-nowrap rounded-sm border border-whatsapp bg-whatsapp px-6 text-white shadow-sm hover:border-whatsapp-hover hover:bg-whatsapp-hover focus-visible:ring-white focus-visible:ring-offset-brand-navy"
               >
                 <a
-                  href={whatsappLink(undefined, settings.whatsappNumber)}
+                  href={whatsappLink(undefined, settings.whatsappNumber, settings.shortName)}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -164,7 +164,7 @@ export function QuoteCta() {
                 {settings.whatsappNumbers.slice(1).map((w) => (
                   <a
                     key={`${w.label}-${w.number}`}
-                    href={whatsappLink(undefined, w.number)}
+                    href={whatsappLink(undefined, w.number, settings.shortName)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 font-medium tabular-nums hover:text-white hover:underline"

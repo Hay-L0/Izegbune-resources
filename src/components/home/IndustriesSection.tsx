@@ -6,6 +6,7 @@ import { animate, createScope, stagger } from "animejs";
 import { industries } from "@/lib/site-content";
 import { industryVisuals } from "@/lib/home-media";
 import { SteelProfileMark } from "@/components/home/IndustrialGeometry";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
  *   accessible keyboard-navigable sector selector rail (right).
  */
 export function IndustriesSection() {
+  const settings = useSiteSettings();
   const sectionRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
   const [hydrated, setHydrated] = useState(false);
@@ -134,7 +136,7 @@ export function IndustriesSection() {
             </div>
             <div>
               <p className="text-xs font-semibold tracking-[0.04em] text-brand sm:text-[13px]">
-                Industries &amp; applications · Where IZEMS materials are used
+                Industries &amp; applications · Where {settings.shortName} materials are used
               </p>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 Select any industry sector below to preview matching steel profiles.

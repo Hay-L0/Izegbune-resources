@@ -9,6 +9,7 @@ import heroBeams from "@/assets/images/hero_structural_beams_1798145246614.jpg";
 import heroBars from "@/assets/images/hero_steel_bars_1798145247707.jpg";
 import heroPipes from "@/assets/hero-pipes.jpg";
 import { claims, resolveClaim } from "@/lib/company-claims";
+import { formatShortLocation } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import type { HomeRangeKey } from "@/lib/home-media";
 import { SteelProfileMark } from "@/components/home/IndustrialGeometry";
@@ -201,7 +202,7 @@ export function HeroSlider() {
               <span aria-hidden="true" className="text-white/40">
                 ·
               </span>
-              <span>Ikotun, Lagos</span>
+              <span>{formatShortLocation(settings.address)}</span>
             </p>
 
             <h1

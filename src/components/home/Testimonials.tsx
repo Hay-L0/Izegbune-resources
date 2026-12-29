@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, Quote, Star } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { cn } from "@/lib/utils";
 
 type Testimonial = {
@@ -160,6 +161,7 @@ function computeCoverflowOrbit(index: number, orbitAngle: number, rx: number, ry
  * calm, fluid continuous clockwise orbital rotation.
  */
 export function Testimonials() {
+  const settings = useSiteSettings();
   const [active, setActive] = useState(0);
   const [direction, setDirection] = useState(1);
   const [mobileTouching, setMobileTouching] = useState(false);
@@ -516,7 +518,7 @@ export function Testimonials() {
             Trusted by builders across Nigeria
           </h2>
           <p className="mx-auto mt-3.5 max-w-[48ch] text-base leading-relaxed text-muted-foreground sm:text-[17px]">
-            Contractors, engineers and traders rely on IZEMS for genuine steel, fair pricing and
+            Contractors, engineers and traders rely on {settings.shortName} for genuine steel, fair pricing and
             dependable delivery.
           </p>
         </div>
@@ -558,7 +560,7 @@ export function Testimonials() {
                     : "border-border/80 shadow-md",
                 )}
               >
-                <CardInner item={item} />
+                <CardInner item={item} brandName={settings.shortName} />
               </article>
             );
           })}
@@ -594,7 +596,7 @@ export function Testimonials() {
                     : { duration: 0.7, ease: [0.22, 1, 0.36, 1] }
                 }
               >
-                <CardInner item={current} ringRef={mobileRingCircleRef} />
+                <CardInner item={current} brandName={settings.shortName} ringRef={mobileRingCircleRef} />
               </motion.article>
             </AnimatePresence>
           </div>
@@ -606,9 +608,11 @@ export function Testimonials() {
 
 function CardInner({
   item,
+  brandName,
   ringRef,
 }: {
   item: Testimonial;
+  brandName: string;
   ringRef?: React.RefObject<SVGCircleElement | null>;
 }) {
   return (
@@ -664,7 +668,7 @@ function CardInner({
 
       {/* Quote body */}
       <blockquote className="my-6 text-base leading-[1.68] text-ink/85 sm:my-7 sm:text-[1.06rem]">
-        “{item.text}”
+        “{item.text.replaceAll("IZEMS", brandName)}”
       </blockquote>
 
       {/* Author row */}

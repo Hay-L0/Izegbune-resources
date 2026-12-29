@@ -204,7 +204,7 @@ function ProductPage() {
               </Link>
               <a
                 href={whatsappLink(
-                  `Hello IZEMS, I'd like a quote for ${product.name}.`,
+                  `Hello ${settings.shortName}, I'd like a quote for ${product.name}.`,
                   settings.whatsappNumber,
                 )}
                 target="_blank"

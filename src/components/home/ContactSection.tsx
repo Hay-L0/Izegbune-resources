@@ -238,7 +238,7 @@ export function ContactSection() {
                 links={settings.whatsappNumbers.map((w) => ({
                   label: w.label,
                   display: w.display,
-                  href: whatsappLink(undefined, w.number),
+                  href: whatsappLink(undefined, w.number, settings.shortName),
                   external: true,
                 }))}
                 tabular

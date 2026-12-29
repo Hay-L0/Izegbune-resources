@@ -158,7 +158,7 @@ export function SiteFooter() {
                 Subscribe to stock &amp; product updates
               </label>
               <p className="mt-1 text-xs leading-relaxed text-white/72 sm:text-sm">
-                Receive supply announcements and catalogue notices directly from IZEMS.
+                Receive supply announcements and catalogue notices directly from {settings.shortName}.
               </p>
 
               <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
@@ -299,7 +299,7 @@ export function SiteFooter() {
                   {settings.whatsappNumbers.map((w) => (
                     <div key={`${w.label}-${w.number}`}>
                       <a
-                        href={whatsappLink(undefined, w.number)}
+                        href={whatsappLink(undefined, w.number, settings.shortName)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className={cn(linkClass, "min-h-0 font-medium tabular-nums text-white")}

@@ -80,10 +80,6 @@ const PUBLIC_SETTINGS_ALLOWLIST = [
 ] as const;
 
 const SETTINGS_FETCH_TIMEOUT_MS = 1500;
-const SETTINGS_CACHE_TTL_MS = 60_000;
-
-let cachedSettings: { data: Record<string, string>; expiresAt: number } | null = null;
-let inFlightSettings: Promise<Record<string, string>> | null = null;
 
 /** Public, read-only Supabase client with a bounded timeout so unreachable DBs never stall SSR. */
 function createSettingsClient() {
@@ -109,21 +105,23 @@ function createSettingsClient() {
 }
 
 async function fetchPublicSiteSettings(): Promise<Record<string, string>> {
-  const now = Date.now();
-  if (cachedSettings && cachedSettings.expiresAt > now) {
-    return cachedSettings.data;
+  const cache = await import("@/lib/settings-cache.server");
+  const hit = cache.getCachedSiteSettings();
+  if (hit) {
+    return hit;
   }
 
-  if (inFlightSettings) {
-    return inFlightSettings;
+  const inFlight = cache.getInFlightSiteSettings();
+  if (inFlight) {
+    return inFlight;
   }
 
-  inFlightSettings = (async () => {
+  const requestPromise = (async () => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const supabase = createSettingsClient();
       if (!supabase) {
-        return cachedSettings?.data ?? ({} as Record<string, string>);
+        return cache.getStaleSiteSettings();
       }
       const queryPromise = supabase
         .from("site_settings")
@@ -141,24 +139,25 @@ async function fetchPublicSiteSettings(): Promise<Record<string, string>> {
       const { data, error } = await Promise.race([guardedQuery, timeoutPromise]);
       if (error) {
         console.error("[getSiteSettings]", error);
-        return cachedSettings?.data ?? ({} as Record<string, string>);
+        return cache.getStaleSiteSettings();
       }
       const map: Record<string, string> = {};
       for (const row of data ?? []) {
         if (typeof row.value === "string") map[row.key] = row.value;
       }
-      cachedSettings = { data: map, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS };
+      cache.setCachedSiteSettings(map);
       return map;
     } catch (err) {
       console.error("[getSiteSettings] unexpected error", err);
-      return cachedSettings?.data ?? ({} as Record<string, string>);
+      return cache.getStaleSiteSettings();
     } finally {
       if (timer) clearTimeout(timer);
-      inFlightSettings = null;
+      cache.setInFlightSiteSettings(null);
     }
   })();
 
-  return inFlightSettings;
+  cache.setInFlightSiteSettings(requestPromise);
+  return requestPromise;
 }
 
 /** Fetch public site settings (owner image, contact info, etc.) as a key/value map. */

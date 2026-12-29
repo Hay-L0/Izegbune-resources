@@ -301,7 +301,7 @@ export function SiteHeader({ variant = "solid" }: Props) {
                     {settings.whatsappNumbers.map((w) => (
                       <Button key={`${w.label}-${w.number}`} asChild variant="outline" size="default" className="h-11 w-full px-2.5 text-xs tabular-nums">
                         <a
-                          href={whatsappLink(undefined, w.number)}
+                          href={whatsappLink(undefined, w.number, settings.shortName)}
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`${w.label}: ${w.display}`}

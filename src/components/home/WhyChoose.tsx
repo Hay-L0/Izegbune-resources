@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { claims, resolveClaim, type TextClaim } from "@/lib/company-claims";
 import { ChromaticBeamEmblem } from "@/components/home/IndustrialGeometry";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { cn } from "@/lib/utils";
 
 type Pillar = { title: string; text: string; detail: string };
@@ -85,6 +86,7 @@ const supplySteps: Step[] = [
  *   scrubbed progression fill bar.
  */
 export function WhyChoose() {
+  const settings = useSiteSettings();
   const sectionRef = useRef<HTMLElement>(null);
   const [openPillar, setOpenPillar] = useState(0);
   const [activeStep, setActiveStep] = useState(0);
@@ -161,7 +163,7 @@ export function WhyChoose() {
           >
             <div>
               <p className="text-xs font-semibold tracking-[0.04em] text-brand sm:text-[13px]">
-                Commercial value · Why work with IZEMS
+                Commercial value · Why work with {settings.shortName}
               </p>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 How our supply model streamlines quoting, sourcing and project scheduling.
@@ -182,7 +184,7 @@ export function WhyChoose() {
             <div className="izems-chromatic-cobalt relative overflow-hidden rounded-sm bg-brand-navy-darkest p-7 text-white shadow-md sm:p-10">
               <ChromaticBeamEmblem className="mb-6 text-brand-sky" />
               <p className="text-xs font-semibold tracking-[0.04em] text-brand-sky sm:text-[13px]">
-                Why IZEMS
+                Why {settings.shortName}
               </p>
               <h2
                 id="why-heading"

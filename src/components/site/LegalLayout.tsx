@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { PublicPageShell } from "@/components/site/PublicPageShell";
 import { PageHeaderBand } from "@/components/site/PageHeaderBand";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 
 interface Props {
   title: string;
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function LegalLayout({ title, updated, description, children }: Props) {
+  const settings = useSiteSettings();
   return (
     <PublicPageShell>
       <PageHeaderBand
@@ -19,7 +21,7 @@ export function LegalLayout({ title, updated, description, children }: Props) {
         title={title}
         description={
           description ??
-          "Policies and terms governing the use of the IZEMS Global Resources Ltd website, product catalogue, and supply enquiries."
+          `Policies and terms governing the use of the ${settings.name} website, product catalogue, and supply enquiries.`
         }
       />
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">

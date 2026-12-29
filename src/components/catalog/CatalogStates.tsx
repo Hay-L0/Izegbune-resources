@@ -89,7 +89,7 @@ export function CatalogError({ message }: { message?: string }) {
         <Button asChild variant="outline" size="lg" className="h-11 px-7">
           <a
             href={whatsappLink(
-              "Hello IZEMS, I'd like to enquire about your products.",
+              `Hello ${settings.shortName}, I'd like to enquire about your products.`,
               settings.whatsappNumber,
             )}
             target="_blank"

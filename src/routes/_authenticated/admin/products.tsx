@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
@@ -116,6 +116,7 @@ const PRODUCT_SELECT =
 
 function ProductsAdmin() {
   const qc = useQueryClient();
+  const router = useRouter();
   const navigate = useNavigate({ from: Route.fullPath });
   const searchParams = Route.useSearch();
   const shouldReduceMotion = useReducedMotion();
@@ -323,6 +324,7 @@ function ProductsAdmin() {
     });
     toast.success(`Status updated to ${PRODUCT_STATUS_LABELS[nextStatus]}`);
     qc.invalidateQueries({ queryKey: ["admin-products"] });
+    await router.invalidate();
   }
 
   async function handleToggleFeatured(product: ProductRecord) {
@@ -347,6 +349,7 @@ function ProductsAdmin() {
     });
     toast.success(nextValue ? "Added to featured showcase" : "Removed from featured showcase");
     qc.invalidateQueries({ queryKey: ["admin-products"] });
+    await router.invalidate();
   }
 
   async function handleDelete(product: ProductRecord) {
@@ -365,6 +368,7 @@ function ProductsAdmin() {
     toast.success(`Deleted “${product.name}”`);
     qc.invalidateQueries({ queryKey: ["admin-products"] });
     qc.invalidateQueries({ queryKey: ["admin-categories-full"] });
+    await router.invalidate();
     setDeleting(null);
   }
 
@@ -1256,6 +1260,7 @@ function ProductsAdmin() {
           onSaved={() => {
             qc.invalidateQueries({ queryKey: ["admin-products"] });
             qc.invalidateQueries({ queryKey: ["admin-categories-full"] });
+            void router.invalidate();
             setEditing(null);
           }}
           onPreviewDraft={(draft) => setPreviewing(draft)}

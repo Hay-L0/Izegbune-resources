@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { companyStats } from "@/lib/site-content";
+import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 
 function Counter({ value, suffix }: { value: number; suffix: string }) {
   // Starts at the real value so server-rendered HTML (and no-JS visitors) see
@@ -46,10 +47,11 @@ function Counter({ value, suffix }: { value: number; suffix: string }) {
 }
 
 export function StatsSection() {
+  const settings = useSiteSettings();
   // Only management-confirmed figures are shown (see src/lib/company-claims.ts).
   if (companyStats.length === 0) return null;
   return (
-    <section aria-label="IZEMS at a glance" className="izems-public bg-brand text-white">
+    <section aria-label={`${settings.shortName} at a glance`} className="izems-public bg-brand text-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <dl className="grid grid-cols-2 lg:grid-cols-4">
           {companyStats.map((stat, i) => (

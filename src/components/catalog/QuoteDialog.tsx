@@ -185,7 +185,7 @@ function QuoteForm({ product, onDone }: { product: QuoteProduct; onDone: () => v
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <a
             href={whatsappLink(
-              `Hello IZEMS, I just sent a quote request for ${product.name}${
+              `Hello ${settings.shortName}, I just sent a quote request for ${product.name}${
                 reference ? ` (ref ${reference})` : ""
               }.`,
               settings.whatsappNumber,
@@ -332,7 +332,7 @@ function QuoteForm({ product, onDone }: { product: QuoteProduct; onDone: () => v
               <a
                 className="font-semibold text-brand underline"
                 href={whatsappLink(
-                  `Hello IZEMS, I'd like a quote for ${product.name}.`,
+                  `Hello ${settings.shortName}, I'd like a quote for ${product.name}.`,
                   settings.whatsappNumber,
                 )}
                 target="_blank"

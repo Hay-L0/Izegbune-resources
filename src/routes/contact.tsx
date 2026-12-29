@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { claims, resolveClaim } from "@/lib/company-claims";
 import { submitContact } from "@/lib/contact.functions";
-import { getSiteSettingsFromMatches, whatsappLink } from "@/lib/site-config";
+import { formatShortLocation, getSiteSettingsFromMatches, whatsappLink } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -104,7 +104,7 @@ function ContactPage() {
         crumbs={[{ label: "Home", to: "/" }, { label: "Contact" }]}
         eyebrow="Office & Trade Desk"
         title="Speak with our commercial desk"
-        description="Reach our office in Ikotun, Lagos by phone, email, WhatsApp or message form. Need itemised product pricing? Use our dedicated Quotation Desk."
+        description={`Reach our office in ${formatShortLocation(settings.address)} by phone, email, WhatsApp or message form. Need itemised product pricing? Use our dedicated Quotation Desk.`}
         rightSlot={
           <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
             <AnimatedButton asChild variant="brand" size="lg" className="h-11 rounded-sm px-6">
@@ -114,7 +114,7 @@ function ContactPage() {
               </Link>
             </AnimatedButton>
             <a
-              href={whatsappLink(undefined, settings.whatsappNumber)}
+              href={whatsappLink(undefined, settings.whatsappNumber, settings.shortName)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-11 items-center justify-center gap-2 rounded-sm border border-border-strong bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -219,7 +219,7 @@ function ContactPage() {
                             className="flex items-center justify-between gap-3"
                           >
                             <a
-                              href={whatsappLink(undefined, w.number)}
+                              href={whatsappLink(undefined, w.number, settings.shortName)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums text-brand hover:underline"

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useBlocker, useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import ownerFallback from "@/assets/owner.jpg";
 import { supabase } from "@/lib/supabase/client";
+import { invalidatePublicSettingsCache } from "@/lib/admin-settings.functions";
 import { uploadMedia } from "@/lib/media";
 import { formatDateTime, logActivity } from "@/lib/admin-ui";
 import {
@@ -287,6 +289,7 @@ function hasValidationErrors(errors: FieldErrors): boolean {
 function SettingsAdmin() {
   const qc = useQueryClient();
   const router = useRouter();
+  const refreshSettingsCache = useServerFn(invalidatePublicSettingsCache);
 
   const [form, setForm] = useState<CompanyFormState>(() => buildFormFromMap());
   const [savedSnapshot, setSavedSnapshot] = useState<string>(() =>
@@ -518,6 +521,9 @@ function SettingsAdmin() {
         description: `Updated business settings (${cleanedForm.companyName})`,
       });
 
+      await refreshSettingsCache().catch((cacheErr) => {
+        console.error("[settings] cache refresh failed", cacheErr);
+      });
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["admin-site-settings"] }),
         qc.invalidateQueries({ queryKey: ["site-settings"] }),
@@ -569,6 +575,9 @@ function SettingsAdmin() {
         description: "Updated founder portrait image",
       });
 
+      await refreshSettingsCache().catch((cacheErr) => {
+        console.error("[settings] cache refresh failed", cacheErr);
+      });
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["admin-site-settings"] }),
         qc.invalidateQueries({ queryKey: ["setting-owner-image"] }),
@@ -602,6 +611,9 @@ function SettingsAdmin() {
         description: "Restored default founder portrait image",
       });
 
+      await refreshSettingsCache().catch((cacheErr) => {
+        console.error("[settings] cache refresh failed", cacheErr);
+      });
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["admin-site-settings"] }),
         qc.invalidateQueries({ queryKey: ["setting-owner-image"] }),

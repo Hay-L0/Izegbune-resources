@@ -7,6 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import aboutBg from "@/assets/about-bg.jpg";
 import { claims, resolveClaim } from "@/lib/company-claims";
 import { homeProductCategories } from "@/lib/home-media";
+import { formatShortLocation } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
 import { cn } from "@/lib/utils";
 
@@ -144,7 +145,7 @@ export function AboutSection() {
             <div>
               <div
                 role="tablist"
-                aria-label="IZEMS company details"
+                aria-label={`${settings.shortName} company details`}
                 className="grid grid-cols-3 gap-1 rounded-sm border border-border bg-surface p-1"
               >
                 {FOCUS_TABS.map((tab) => {
@@ -198,7 +199,7 @@ export function AboutSection() {
                       </h3>
                       <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
                         Rather than sending teams to separate merchants for beams, flat sheets and
-                        pipes, IZEMS consolidates structural profiles, hollow sections and bars into
+                        pipes, {settings.shortName} consolidates structural profiles, hollow sections and bars into
                         single clear quotations.
                       </p>
                     </motion.div>
@@ -232,7 +233,7 @@ export function AboutSection() {
                       className="space-y-2.5"
                     >
                       <h3 className="font-display text-lg font-bold text-ink">
-                        Ikotun trade desk and direct lines
+                        {formatShortLocation(settings.address)} trade desk and direct lines
                       </h3>
                       <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
                         Visit us at {settings.address}, email{" "}

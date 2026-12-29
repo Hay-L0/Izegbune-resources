@@ -79,7 +79,11 @@ const PUBLIC_SETTINGS_ALLOWLIST = [
   "founder_role",
 ] as const;
 
-const SETTINGS_FETCH_TIMEOUT_MS = 2500;
+const SETTINGS_FETCH_TIMEOUT_MS = 1500;
+const SETTINGS_CACHE_TTL_MS = 60_000;
+
+let cachedSettings: { data: Record<string, string>; expiresAt: number } | null = null;
+let inFlightSettings: Promise<Record<string, string>> | null = null;
 
 /** Public, read-only Supabase client with a bounded timeout so unreachable DBs never stall SSR. */
 function createSettingsClient() {
@@ -104,13 +108,21 @@ function createSettingsClient() {
   });
 }
 
-/** Fetch public site settings (owner image, contact info, etc.) as a key/value map. */
-export const getSiteSettings = createServerFn({ method: "GET" }).handler(
-  async () => {
+async function fetchPublicSiteSettings(): Promise<Record<string, string>> {
+  const now = Date.now();
+  if (cachedSettings && cachedSettings.expiresAt > now) {
+    return cachedSettings.data;
+  }
+
+  if (inFlightSettings) {
+    return inFlightSettings;
+  }
+
+  inFlightSettings = (async () => {
     try {
       const supabase = createSettingsClient();
       if (!supabase) {
-        return {} as Record<string, string>;
+        return cachedSettings?.data ?? ({} as Record<string, string>);
       }
       const { data, error } = await supabase
         .from("site_settings")
@@ -119,19 +131,29 @@ export const getSiteSettings = createServerFn({ method: "GET" }).handler(
         .in("key", [...PUBLIC_SETTINGS_ALLOWLIST]);
       if (error) {
         console.error("[getSiteSettings]", error);
-        return {} as Record<string, string>;
+        return cachedSettings?.data ?? ({} as Record<string, string>);
       }
       const map: Record<string, string> = {};
       for (const row of data ?? []) {
         if (typeof row.value === "string") map[row.key] = row.value;
       }
+      cachedSettings = { data: map, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS };
       return map;
     } catch (err) {
       console.error("[getSiteSettings] unexpected error", err);
-      return {} as Record<string, string>;
+      return cachedSettings?.data ?? ({} as Record<string, string>);
+    } finally {
+      inFlightSettings = null;
     }
-  },
-);
+  })();
+
+  return inFlightSettings;
+}
+
+/** Fetch public site settings (owner image, contact info, etc.) as a key/value map. */
+export const getSiteSettings = createServerFn({ method: "GET" }).handler(async () => {
+  return fetchPublicSiteSettings();
+});
 
 /* ------------------------------------------------------------------ */
 /* Public product catalogue (/products and /products/$slug)           */

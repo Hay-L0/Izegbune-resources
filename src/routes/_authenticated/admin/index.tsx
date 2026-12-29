@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import gsap from "gsap";
@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase/client";
 import { ADMIN_ACCESS_QUERY_KEY, fetchMyAdminAccess } from "@/lib/admin-access";
 import { humanize } from "@/lib/admin-ui";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { DashboardWelcome } from "@/components/admin/dashboard/DashboardWelcome";
 import {
@@ -14,13 +15,18 @@ import {
   type OverviewMetricsData,
 } from "@/components/admin/dashboard/DashboardMetrics";
 import { OperationalAttention } from "@/components/admin/dashboard/OperationalAttention";
-import { AnalyticsPanel } from "@/components/admin/dashboard/AnalyticsPanel";
 import {
   RecentActivity,
   type ActivityEntry,
   type NotificationEntry,
 } from "@/components/admin/dashboard/RecentActivity";
 import { DashboardSkeleton } from "@/components/admin/dashboard/DashboardSkeleton";
+
+const AnalyticsPanel = lazy(() =>
+  import("@/components/admin/dashboard/AnalyticsPanel").then((m) => ({
+    default: m.AnalyticsPanel,
+  })),
+);
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   component: Overview,
@@ -278,16 +284,31 @@ function Overview() {
       </div>
 
       <div data-dashboard-reveal>
-        <AnalyticsPanel
-          categoryData={categoryData}
-          healthyStock={data.metrics.healthyStock}
-          lowStock={data.metrics.lowStock}
-          outOfStock={data.metrics.outOfStock}
-          inventoryTotal={data.metrics.inventoryItems}
-          quotesTotal={data.metrics.quotesTotal}
-          quoteTrend={quoteTrend}
-          orderStatusData={orderStatusData}
-        />
+        <Suspense
+          fallback={
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-12" aria-label="Loading charts">
+              <div className="rounded-lg border border-border bg-surface p-5 xl:col-span-7">
+                <Skeleton className="h-5 w-48" />
+                <Skeleton className="mt-5 h-[250px] w-full" />
+              </div>
+              <div className="rounded-lg border border-border bg-surface p-5 xl:col-span-5">
+                <Skeleton className="h-5 w-36" />
+                <Skeleton className="mt-5 h-[250px] w-full" />
+              </div>
+            </div>
+          }
+        >
+          <AnalyticsPanel
+            categoryData={categoryData}
+            healthyStock={data.metrics.healthyStock}
+            lowStock={data.metrics.lowStock}
+            outOfStock={data.metrics.outOfStock}
+            inventoryTotal={data.metrics.inventoryItems}
+            quotesTotal={data.metrics.quotesTotal}
+            quoteTrend={quoteTrend}
+            orderStatusData={orderStatusData}
+          />
+        </Suspense>
       </div>
 
       <div data-dashboard-reveal>

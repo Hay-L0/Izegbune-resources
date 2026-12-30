@@ -535,19 +535,21 @@
   }
 }
 
-/* orbital testimonial card surface transitions (transform, opacity & filter driven by rAF) */
+/* orbital testimonial card surface (transform, opacity & filter driven by rAF) */
 .izems-orbit-card {
-  border-color: color-mix(in oklab, var(--border) 80%, transparent);
+  border-color: color-mix(in oklab, var(--border) 85%, transparent);
   box-shadow:
-    0 4px 6px -1px rgb(0 0 0 / 0.1),
-    0 2px 4px -2px rgb(0 0 0 / 0.1);
+    0 10px 24px -10px rgba(11, 61, 145, 0.12),
+    0 2px 6px -2px rgb(0 0 0 / 0.06);
   backface-visibility: hidden;
   will-change: transform, opacity;
 }
 
 .izems-orbit-card[data-spotlight="true"] {
-  border-color: color-mix(in oklab, var(--brand-navy) 14%, transparent);
-  box-shadow: 0 22px 50px -14px rgba(11, 61, 145, 0.2);
+  border-color: color-mix(in oklab, var(--brand-navy) 18%, transparent);
+  box-shadow:
+    0 28px 60px -16px rgba(11, 61, 145, 0.25),
+    0 8px 20px -8px rgba(11, 61, 145, 0.12);
 }
 
 /* mobile Swiper JS EffectCards deck */

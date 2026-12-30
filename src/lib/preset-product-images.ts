@@ -29,28 +29,22 @@ export const PRESET_PRODUCT_IMAGE_BY_SLUG: Record<string, string> = {
  * image has a different path/UUID and will never match this map.
  */
 const SEEDED_MEDIA_URL_TO_PRESET: Record<string, string> = {
-  "/api/public/media/products/28db8303-556e-4f0e-9727-84ba1a83fddf.jpg":
-    "/products/h-beams.jpg",
+  "/api/public/media/products/28db8303-556e-4f0e-9727-84ba1a83fddf.jpg": "/products/h-beams.jpg",
   "/api/public/media/products/eb355f63-9d3e-44d9-992f-5dede730f030.jpg":
     "/products/round-pipes.jpg",
   "/api/public/media/products/f721b5ae-f575-4366-aa8b-5c64b3d77c52.jpg":
     "/products/round-pipes.jpg",
   "/api/public/media/products/6c8a98de-2ec0-464c-9b88-49b8200cbfc2.jpg":
     "/products/steel-sheets.jpg",
-  "/api/public/media/products/bd62f00a-17a6-4742-940b-fbf82ffac322.jpg":
-    "/products/rebar.jpg",
-  "/api/public/media/products/8b6751c0-9ad6-4ce6-9432-ba4e0170c9d4.jpg":
-    "/products/rebar.jpg",
+  "/api/public/media/products/bd62f00a-17a6-4742-940b-fbf82ffac322.jpg": "/products/rebar.jpg",
+  "/api/public/media/products/8b6751c0-9ad6-4ce6-9432-ba4e0170c9d4.jpg": "/products/rebar.jpg",
   "/api/public/media/products/2e61951c-9640-4e9d-a7a5-6691593ab3a4.jpg":
     "/products/square-pipes.jpg",
-  "/api/public/media/products/73bb24c1-f172-44cb-90e5-11e7e104b777.jpg":
-    "/products/u-beams.jpg",
-  "/api/public/media/products/26e45aff-5cfc-4095-b978-a678f6c1a60c.jpg":
-    "/products/angle-iron.jpg",
+  "/api/public/media/products/73bb24c1-f172-44cb-90e5-11e7e104b777.jpg": "/products/u-beams.jpg",
+  "/api/public/media/products/26e45aff-5cfc-4095-b978-a678f6c1a60c.jpg": "/products/angle-iron.jpg",
   "/api/public/media/products/4decf91e-dec5-4f01-b5c8-b60de2718f41.jpg":
     "/products/square-rods.jpg",
-  "/api/public/media/products/4ab9d43b-ec0b-44f7-aae9-70788167852d.jpg":
-    "/products/electrodes.jpg",
+  "/api/public/media/products/4ab9d43b-ec0b-44f7-aae9-70788167852d.jpg": "/products/electrodes.jpg",
   "/api/public/media/products/e3751220-c585-4174-a728-d34cafeb03f1.jpg":
     "/products/rectangular-tubes.jpg",
   "/api/public/media/products/780e8c5b-bdd5-4eed-95e5-af997bddabe4.jpg":

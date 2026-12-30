@@ -1,13 +1,7 @@
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
-import {
-  AlertCircle,
-  ArrowRight,
-  ArrowUpRight,
-  CheckCircle2,
-  Mail,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, ArrowUpRight, CheckCircle2, Mail } from "lucide-react";
 import logo from "@/assets/izems-logo.png";
 import { footerProductLinks, navLinks } from "@/lib/site-config";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
@@ -104,9 +98,7 @@ export function SiteFooter() {
                 <span className="block font-display text-xl font-extrabold leading-tight tracking-tight text-white">
                   {settings.shortName}
                 </span>
-                <span className="block text-xs font-medium text-brand-sky">
-                  {settings.name}
-                </span>
+                <span className="block text-xs font-medium text-brand-sky">{settings.name}</span>
                 {settings.tagline && (
                   <span className="block text-[11px] font-normal text-white/65">
                     {settings.tagline}
@@ -142,7 +134,8 @@ export function SiteFooter() {
                 Subscribe to stock &amp; product updates
               </label>
               <p className="mt-1 text-xs leading-relaxed text-white/72 sm:text-sm">
-                Receive supply announcements and catalogue notices directly from {settings.shortName}.
+                Receive supply announcements and catalogue notices directly from{" "}
+                {settings.shortName}.
               </p>
 
               <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">

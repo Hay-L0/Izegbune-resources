@@ -1,7 +1,8 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BadgeCheck, Quote, Star } from "lucide-react";
 import { Autoplay, EffectCards } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
+import type { Swiper as SwiperInstance } from "swiper";
 import "swiper/css";
 import "swiper/css/effect-cards";
 import { useSiteSettings } from "@/components/site/SiteSettingsProvider";
@@ -89,16 +90,19 @@ const testimonials: Testimonial[] = [
   },
 ];
 
+// EffectCards with loop + rotate uses loopAdditionalSlides = 3, requiring >= 9 slides (1 + 4 * 2).
+const mobileSlides = [...testimonials, ...testimonials];
+
 const COUNT = testimonials.length;
 const STEP_RAD = (Math.PI * 2) / COUNT;
-const AUTOPLAY_HOLD_MS = 15000;
-const TRANSITION_MS = 1050;
+const DESKTOP_HOLD_MS = 28000;
+const MOBILE_AUTOPLAY_MS = 8000;
+const TRANSITION_MS = 1200;
 
-const DEFAULT_RX = 540;
-const DEFAULT_RY = 122;
+const DEFAULT_RX = 300;
+const DEFAULT_RY = 16;
 
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
@@ -120,15 +124,17 @@ function easeInOutCubic(t: number): number {
 
 function computeDesktopOrbitRadii(width: number): { rx: number; ry: number } {
   return {
-    rx: Math.round(Math.max(240, Math.min(560, (width - 300) / 2))),
-    ry: Math.round(Math.max(76, Math.min(126, width * 0.095))),
+    rx: Math.round(Math.max(190, Math.min(310, width * 0.22))),
+    ry: Math.round(Math.max(10, Math.min(18, width * 0.014))),
   };
 }
 
 /**
- * Computes continuous clockwise elliptical 3D depth metrics for the desktop coverflow showcase.
- * Increasing `orbitAngle` advances testimonials smoothly clockwise:
- *   front spotlight -> behind-left wing -> softly dimmed upper-back arc -> right wing -> front spotlight.
+ * Computes continuous clockwise straightened-arc 3D depth metrics for the desktop coverflow showcase:
+ * - The front card sits cleanly elevated in front on top (`scale = 1`, `opacity = 1`, `zIndex = 40`).
+ * - Adjacent left/right cards peek slightly behind the edges so visitors can hover/select them.
+ * - Rear cards stay tucked smoothly behind the front card instead of floating above it, fading out softly
+ *   as they complete the clockwise loop behind the deck.
  */
 function computeCoverflowOrbit(index: number, orbitAngle: number, rx: number, ry: number) {
   const theta = orbitAngle - index * STEP_RAD;
@@ -136,18 +142,20 @@ function computeCoverflowOrbit(index: number, orbitAngle: number, rx: number, ry
   const y = ry * Math.cos(theta);
   const frontness = (1 + Math.cos(theta)) / 2; // 1 = front spotlight, 0 = far back
   const eased = frontness * frontness * (3 - 2 * frontness);
-  const scale = 0.62 + 0.38 * eased;
-  const opacity = 0.3 + 0.7 * eased;
+  const scale = 0.68 + 0.32 * (frontness * frontness);
+  const visibility = Math.max(0, (frontness - 0.45) / 0.55);
+  const opacity = Math.pow(visibility, 1.35);
   const blurFactor = Math.max(0, 1 - eased * 1.15);
-  const blurPx = blurFactor * blurFactor * 1.5;
+  const blurPx = blurFactor * blurFactor * 1.4;
   const zIndex = Math.round(10 + 30 * eased);
   return { x, y, frontness, scale, opacity, blurPx, zIndex };
 }
 
 /**
  * Customer Testimonials (`#testimonials`):
- * - Mobile (`< 768px`): Swiper JS EffectCards stacked deck with gentle auto-play & swipe gestures, no dots/buttons.
- * - Desktop (`>= 768px`): Clockwise 3D orbital coverflow showcase, no dots/buttons.
+ * - Mobile (`< 768px`): Swiper JS EffectCards stacked deck with 8s auto-play & swipe gestures, zero dots/buttons.
+ * - Desktop (`>= 768px`): Elevated clockwise coverflow where back cards stay tucked behind the front card,
+ *   rotating slowly and stopping cleanly on whichever card the visitor hovers over.
  */
 export function Testimonials() {
   const settings = useSiteSettings();
@@ -156,15 +164,18 @@ export function Testimonials() {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
+  const mobileSwiperRef = useRef<SwiperInstance | null>(null);
 
   const orbitAngleRef = useRef(0);
   const radiiRef = useRef({ rx: DEFAULT_RX, ry: DEFAULT_RY });
   const activeIdxRef = useRef(0);
+  const hoveredCardIdxRef = useRef<number | null>(null);
   const holdElapsedRef = useRef(0);
   const inViewRef = useRef(true);
   const isStageVisibleRef = useRef(false);
   const isMouseOverStageRef = useRef(false);
   const isPointerDownStageRef = useRef(false);
+  const didDragRef = useRef(false);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const transitionRef = useRef<{
     from: number;
@@ -174,7 +185,7 @@ export function Testimonials() {
     isManual: boolean;
   } | null>(null);
 
-  const applyPositions = (angle: number) => {
+  const applyPositions = useCallback((angle: number) => {
     const { rx, ry } = radiiRef.current;
     let bestIdx = 0;
     let bestFrontness = -1;
@@ -194,13 +205,106 @@ export function Testimonials() {
       const el = cardRefs.current[i];
       if (!el) continue;
       const m = metrics[i];
+      const isVisible = m.opacity >= 0.3;
+      const isFront = i === bestIdx;
+
       el.style.transform = `translate3d(calc(-50% + ${m.x.toFixed(2)}px), calc(-50% + ${m.y.toFixed(2)}px), 0) scale(${m.scale.toFixed(4)})`;
       el.style.opacity = m.opacity.toFixed(3);
       el.style.filter = m.blurPx > 0.1 ? `blur(${m.blurPx.toFixed(2)}px)` : "";
       el.style.zIndex = String(m.zIndex);
-      el.dataset.spotlight = i === bestIdx ? "true" : "false";
+      el.style.pointerEvents = isVisible ? "auto" : "none";
+      el.style.cursor = !isVisible || isFront ? "default" : "pointer";
+      el.dataset.spotlight = isFront ? "true" : "false";
+      if (isVisible) {
+        el.removeAttribute("aria-hidden");
+      } else {
+        el.setAttribute("aria-hidden", "true");
+      }
     }
-  };
+  }, []);
+
+  const goToSlide = useCallback(
+    (targetIdx: number) => {
+      const normalizedIdx = ((targetIdx % COUNT) + COUNT) % COUNT;
+      const targetAngle = normalizedIdx * STEP_RAD;
+      holdElapsedRef.current = 0;
+
+      if (prefersReducedMotion) {
+        orbitAngleRef.current = targetAngle;
+        transitionRef.current = null;
+        applyPositions(targetAngle);
+        return;
+      }
+
+      const delta = normalizeSignedAngle(targetAngle - orbitAngleRef.current);
+      if (Math.abs(delta) < 0.01) {
+        return;
+      }
+
+      transitionRef.current = {
+        from: orbitAngleRef.current,
+        to: orbitAngleRef.current + delta,
+        elapsedMs: 0,
+        durationMs: TRANSITION_MS,
+        isManual: true,
+      };
+    },
+    [applyPositions, prefersReducedMotion],
+  );
+
+  const stepBy = useCallback(
+    (deltaSlides: number) => {
+      const baseSlot = Math.round(orbitAngleRef.current / STEP_RAD);
+      const targetAngle = (baseSlot + deltaSlides) * STEP_RAD;
+      holdElapsedRef.current = 0;
+
+      if (prefersReducedMotion) {
+        orbitAngleRef.current = targetAngle;
+        transitionRef.current = null;
+        applyPositions(targetAngle);
+        return;
+      }
+
+      const delta = normalizeSignedAngle(targetAngle - orbitAngleRef.current);
+      transitionRef.current = {
+        from: orbitAngleRef.current,
+        to: orbitAngleRef.current + (Math.abs(delta) < 0.002 ? deltaSlides * STEP_RAD : delta),
+        elapsedMs: 0,
+        durationMs: TRANSITION_MS,
+        isManual: true,
+      };
+    },
+    [applyPositions, prefersReducedMotion],
+  );
+
+  const handleCardPointerEnter = useCallback(
+    (idx: number) => {
+      hoveredCardIdxRef.current = idx;
+      if (idx !== activeIdxRef.current) {
+        goToSlide(idx);
+      }
+    },
+    [goToSlide],
+  );
+
+  const handleCardPointerLeave = useCallback((idx: number) => {
+    if (hoveredCardIdxRef.current === idx) {
+      hoveredCardIdxRef.current = null;
+    }
+  }, []);
+
+  const handleCardClick = useCallback(
+    (idx: number) => {
+      if (didDragRef.current) {
+        didDragRef.current = false;
+        return;
+      }
+      if (idx !== activeIdxRef.current) {
+        goToSlide(idx);
+      }
+    },
+    [goToSlide],
+  );
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -209,6 +313,24 @@ export function Testimonials() {
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
+
+  // Pause mobile Swiper autoplay whenever viewport is desktop (>= 768px) or reduced-motion is active.
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const syncMobileAutoplay = () => {
+      const swiper = mobileSwiperRef.current;
+      if (!swiper || !swiper.autoplay) return;
+      if (prefersReducedMotion || mq.matches) {
+        swiper.autoplay.stop();
+      } else {
+        swiper.update();
+        swiper.autoplay.start();
+      }
+    };
+    syncMobileAutoplay();
+    mq.addEventListener("change", syncMobileAutoplay);
+    return () => mq.removeEventListener("change", syncMobileAutoplay);
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -244,13 +366,13 @@ export function Testimonials() {
     const ro = new ResizeObserver(measure);
     ro.observe(stage);
     return () => ro.disconnect();
-  }, []);
+  }, [applyPositions]);
 
   useIsomorphicLayoutEffect(() => {
     if (isStageVisibleRef.current) {
       applyPositions(orbitAngleRef.current);
     }
-  }, [settings.shortName]);
+  }, [applyPositions, settings.shortName]);
 
   // Desktop compositor-driven rotation loop: never writes DOM styles while cards stand still or when hidden on mobile.
   useEffect(() => {
@@ -264,7 +386,10 @@ export function Testimonials() {
       lastTime = now;
 
       if (isStageVisibleRef.current) {
-        const paused = isMouseOverStageRef.current || isPointerDownStageRef.current;
+        const paused =
+          hoveredCardIdxRef.current !== null ||
+          isMouseOverStageRef.current ||
+          isPointerDownStageRef.current;
         const activeTransition = transitionRef.current;
 
         if (activeTransition !== null) {
@@ -285,7 +410,7 @@ export function Testimonials() {
           }
         } else if (inViewRef.current && !paused) {
           holdElapsedRef.current += dtMs;
-          if (holdElapsedRef.current >= AUTOPLAY_HOLD_MS) {
+          if (holdElapsedRef.current >= DESKTOP_HOLD_MS) {
             holdElapsedRef.current = 0;
             const currentSlot = Math.round(orbitAngleRef.current / STEP_RAD);
             transitionRef.current = {
@@ -304,29 +429,7 @@ export function Testimonials() {
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [prefersReducedMotion]);
-
-  function stepBy(deltaSlides: number) {
-    const baseSlot = Math.round(orbitAngleRef.current / STEP_RAD);
-    const targetAngle = (baseSlot + deltaSlides) * STEP_RAD;
-    holdElapsedRef.current = 0;
-
-    if (prefersReducedMotion) {
-      orbitAngleRef.current = targetAngle;
-      transitionRef.current = null;
-      applyPositions(targetAngle);
-      return;
-    }
-
-    const delta = normalizeSignedAngle(targetAngle - orbitAngleRef.current);
-    transitionRef.current = {
-      from: orbitAngleRef.current,
-      to: orbitAngleRef.current + (Math.abs(delta) < 0.002 ? deltaSlides * STEP_RAD : delta),
-      elapsedMs: 0,
-      durationMs: TRANSITION_MS,
-      isManual: true,
-    };
-  }
+  }, [applyPositions, prefersReducedMotion]);
 
   function onStagePointerEnter(e: React.PointerEvent) {
     if (e.pointerType === "mouse") {
@@ -337,6 +440,7 @@ export function Testimonials() {
   function onStagePointerLeave(e: React.PointerEvent) {
     if (e.pointerType === "mouse") {
       isMouseOverStageRef.current = false;
+      hoveredCardIdxRef.current = null;
     }
     isPointerDownStageRef.current = false;
     pointerStartRef.current = null;
@@ -344,6 +448,7 @@ export function Testimonials() {
 
   function onStagePointerDown(e: React.PointerEvent) {
     isPointerDownStageRef.current = true;
+    didDragRef.current = false;
     pointerStartRef.current = { x: e.clientX, y: e.clientY };
   }
 
@@ -355,6 +460,9 @@ export function Testimonials() {
     if (start) {
       const dx = e.clientX - start.x;
       const dy = e.clientY - start.y;
+      if (Math.hypot(dx, dy) > 8) {
+        didDragRef.current = true;
+      }
       if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.15) {
         stepBy(dx < 0 ? 1 : -1);
       }
@@ -363,6 +471,7 @@ export function Testimonials() {
 
   function onStagePointerCancel() {
     isPointerDownStageRef.current = false;
+    didDragRef.current = false;
     pointerStartRef.current = null;
   }
 
@@ -393,8 +502,8 @@ export function Testimonials() {
             Trusted by builders across Nigeria
           </h2>
           <p className="mx-auto mt-3.5 max-w-[48ch] text-base leading-relaxed text-muted-foreground sm:text-[17px]">
-            Contractors, engineers and traders rely on {settings.shortName} for genuine steel, fair pricing and
-            dependable delivery.
+            Contractors, engineers and traders rely on {settings.shortName} for genuine steel, fair
+            pricing and dependable delivery.
           </p>
         </div>
 
@@ -403,9 +512,21 @@ export function Testimonials() {
            ============================================================ */}
         <div className="mt-10 md:hidden">
           <Swiper
+            onSwiper={(swiper) => {
+              mobileSwiperRef.current = swiper;
+              if (
+                prefersReducedMotion ||
+                (typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches)
+              ) {
+                swiper.autoplay?.stop();
+              }
+            }}
             effect="cards"
             grabCursor
             loop
+            observer
+            observeParents
+            watchSlidesProgress
             speed={550}
             modules={[EffectCards, Autoplay]}
             cardsEffect={{
@@ -418,7 +539,7 @@ export function Testimonials() {
               prefersReducedMotion
                 ? false
                 : {
-                    delay: AUTOPLAY_HOLD_MS,
+                    delay: MOBILE_AUTOPLAY_MS,
                     disableOnInteraction: false,
                     pauseOnMouseEnter: true,
                   }
@@ -426,9 +547,9 @@ export function Testimonials() {
             className="izems-mobile-cards mx-auto w-[268px] max-w-[calc(100vw-5.5rem)] sm:w-[320px]"
             aria-label="Customer testimonials card stack. Swipe left or right to browse."
           >
-            {testimonials.map((item) => (
+            {mobileSlides.map((item, idx) => (
               <SwiperSlide
-                key={item.name}
+                key={`${item.name}-${idx}`}
                 className="rounded-2xl border border-border/80 bg-surface p-5 sm:p-6"
               >
                 <div className="flex h-full min-h-[308px] flex-col justify-between sm:min-h-[320px]">
@@ -440,7 +561,7 @@ export function Testimonials() {
         </div>
 
         {/* ============================================================
-            2. DESKTOP 3D ORBITAL COVERFLOW (>= 768px)
+            2. DESKTOP ELEVATED COVERFLOW (>= 768px)
            ============================================================ */}
         <div
           ref={stageRef}
@@ -449,11 +570,17 @@ export function Testimonials() {
           onPointerDown={onStagePointerDown}
           onPointerUp={onStagePointerUp}
           onPointerCancel={onStagePointerCancel}
-          className="touch-pan-y relative mx-auto mt-10 hidden h-[520px] w-full max-w-[1460px] select-none md:block lg:mt-12 lg:h-[570px]"
-          aria-label="Customer testimonials. Hover to pause, swipe left or right to rotate."
+          className="touch-pan-y relative mx-auto mt-10 hidden h-[420px] w-full max-w-[1320px] select-none md:block lg:mt-12 lg:h-[450px]"
+          aria-label="Customer testimonials. Hover a card to focus and pause, swipe left or right to rotate."
           aria-live="off"
         >
-          <OrbitCards cardRefs={cardRefs} brandName={settings.shortName} />
+          <OrbitCards
+            cardRefs={cardRefs}
+            brandName={settings.shortName}
+            onCardPointerEnter={handleCardPointerEnter}
+            onCardPointerLeave={handleCardPointerLeave}
+            onCardClick={handleCardClick}
+          />
         </div>
       </div>
     </section>
@@ -463,14 +590,21 @@ export function Testimonials() {
 const OrbitCards = memo(function OrbitCards({
   cardRefs,
   brandName,
+  onCardPointerEnter,
+  onCardPointerLeave,
+  onCardClick,
 }: {
   cardRefs: React.MutableRefObject<(HTMLElement | null)[]>;
   brandName: string;
+  onCardPointerEnter: (idx: number) => void;
+  onCardPointerLeave: (idx: number) => void;
+  onCardClick: (idx: number) => void;
 }) {
   return (
     <>
       {testimonials.map((item, idx) => {
         const initial = computeCoverflowOrbit(idx, 0, DEFAULT_RX, DEFAULT_RY);
+        const isVisible = initial.opacity >= 0.3;
 
         return (
           <article
@@ -479,13 +613,27 @@ const OrbitCards = memo(function OrbitCards({
               cardRefs.current[idx] = el;
             }}
             data-spotlight={idx === 0 ? "true" : "false"}
+            aria-hidden={isVisible ? undefined : true}
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse") {
+                onCardPointerEnter(idx);
+              }
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") {
+                onCardPointerLeave(idx);
+              }
+            }}
+            onClick={() => onCardClick(idx)}
             style={{
               transform: `translate3d(calc(-50% + ${initial.x.toFixed(2)}px), calc(-50% + ${initial.y.toFixed(2)}px), 0) scale(${initial.scale.toFixed(4)})`,
               opacity: initial.opacity,
               filter: initial.blurPx > 0.1 ? `blur(${initial.blurPx.toFixed(2)}px)` : undefined,
               zIndex: initial.zIndex,
+              pointerEvents: isVisible ? "auto" : "none",
+              cursor: !isVisible || idx === 0 ? "default" : "pointer",
             }}
-            className="izems-orbit-card pointer-events-none absolute left-1/2 top-1/2 rounded-2xl border bg-surface md:w-[400px] md:p-7 lg:w-[540px] lg:p-9 xl:w-[560px]"
+            className="izems-orbit-card absolute left-1/2 top-1/2 rounded-2xl border bg-surface md:w-[400px] md:p-7 lg:w-[540px] lg:p-9 xl:w-[560px]"
           >
             <CardInner item={item} brandName={brandName} />
           </article>
@@ -571,10 +719,20 @@ function CardInner({
             </span>
             <BadgeCheck className="size-4 shrink-0 text-brand-steel" aria-hidden />
           </div>
-          <p className={cn("truncate text-foreground/80", compact ? "text-xs sm:text-sm" : "text-sm")}>
+          <p
+            className={cn(
+              "truncate text-foreground/80",
+              compact ? "text-xs sm:text-sm" : "text-sm",
+            )}
+          >
             {item.role}, {item.company}
           </p>
-          <p className={cn("truncate text-muted-foreground", compact ? "text-[11px] sm:text-xs" : "text-xs")}>
+          <p
+            className={cn(
+              "truncate text-muted-foreground",
+              compact ? "text-[11px] sm:text-xs" : "text-xs",
+            )}
+          >
             {item.city}, Nigeria
           </p>
         </div>

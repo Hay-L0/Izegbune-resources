@@ -129,6 +129,20 @@ function computeDesktopOrbitRadii(width: number): { rx: number; ry: number } {
   };
 }
 
+function roundCss(n: number, decimals: number): number {
+  const value = Number(n.toFixed(decimals));
+  return value === 0 ? 0 : value;
+}
+
+function formatCalcPx(px: number): string {
+  const rounded = roundCss(px, 2);
+  return rounded < 0 ? `calc(-50% - ${Math.abs(rounded)}px)` : `calc(-50% + ${rounded}px)`;
+}
+
+function formatCardTransform(x: number, y: number, scale: number): string {
+  return `translate3d(${formatCalcPx(x)}, ${formatCalcPx(y)}, 0px) scale(${roundCss(scale, 4)})`;
+}
+
 /**
  * Computes continuous clockwise straightened-arc 3D depth metrics for the desktop coverflow showcase:
  * - The front card sits cleanly elevated in front on top (`scale = 1`, `opacity = 1`, `zIndex = 40`).
@@ -144,9 +158,9 @@ function computeCoverflowOrbit(index: number, orbitAngle: number, rx: number, ry
   const eased = frontness * frontness * (3 - 2 * frontness);
   const scale = 0.68 + 0.32 * (frontness * frontness);
   const visibility = Math.max(0, (frontness - 0.45) / 0.55);
-  const opacity = Math.pow(visibility, 1.35);
+  const opacity = roundCss(Math.pow(visibility, 1.35), 3);
   const blurFactor = Math.max(0, 1 - eased * 1.15);
-  const blurPx = blurFactor * blurFactor * 1.4;
+  const blurPx = roundCss(blurFactor * blurFactor * 1.4, 2);
   const zIndex = Math.round(10 + 30 * eased);
   return { x, y, frontness, scale, opacity, blurPx, zIndex };
 }
@@ -208,9 +222,9 @@ export function Testimonials() {
       const isVisible = m.opacity >= 0.3;
       const isFront = i === bestIdx;
 
-      el.style.transform = `translate3d(calc(-50% + ${m.x.toFixed(2)}px), calc(-50% + ${m.y.toFixed(2)}px), 0) scale(${m.scale.toFixed(4)})`;
-      el.style.opacity = m.opacity.toFixed(3);
-      el.style.filter = m.blurPx > 0.1 ? `blur(${m.blurPx.toFixed(2)}px)` : "";
+      el.style.transform = formatCardTransform(m.x, m.y, m.scale);
+      el.style.opacity = String(m.opacity);
+      el.style.filter = m.blurPx > 0.1 ? `blur(${m.blurPx}px)` : "";
       el.style.zIndex = String(m.zIndex);
       el.style.pointerEvents = isVisible ? "auto" : "none";
       el.style.cursor = !isVisible || isFront ? "default" : "pointer";
@@ -626,9 +640,9 @@ const OrbitCards = memo(function OrbitCards({
             }}
             onClick={() => onCardClick(idx)}
             style={{
-              transform: `translate3d(calc(-50% + ${initial.x.toFixed(2)}px), calc(-50% + ${initial.y.toFixed(2)}px), 0) scale(${initial.scale.toFixed(4)})`,
+              transform: formatCardTransform(initial.x, initial.y, initial.scale),
               opacity: initial.opacity,
-              filter: initial.blurPx > 0.1 ? `blur(${initial.blurPx.toFixed(2)}px)` : undefined,
+              filter: initial.blurPx > 0.1 ? `blur(${initial.blurPx}px)` : undefined,
               zIndex: initial.zIndex,
               pointerEvents: isVisible ? "auto" : "none",
               cursor: !isVisible || idx === 0 ? "default" : "pointer",
